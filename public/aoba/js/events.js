@@ -11,16 +11,11 @@ export class Events{
  scare(){for(const b of this.birds)if(!b.st){b.st=1;b.t=-R(0,.5);b.a=R(0,6.28);b.w.forEach(w=>w.scale.setScalar(1))}const b=this.birds[0].g.position;this.w.au.crow(b.x,b.z)}
  initLeaves(){const n=90;this.lv=new THREE.InstancedMesh(new THREE.PlaneGeometry(.055,.035),new THREE.MeshStandardMaterial({color:0x8a8a45,side:THREE.DoubleSide,roughness:.8}),n);this.lv.frustumCulled=false;this.lv.userData.noAO=1;this.lv.visible=false;this.lp=Array.from({length:n},()=>({p:new THREE.Vector3(R(-14,14),R(0,4),R(-14,14)),v:R(.7,1.4),s:R(0,9)}));this.w.scene.add(this.lv)}
  fire(k){const w=this.w,T=w.toast,tr=w.tr;this.last=k;switch(k){
-  case'train':if(tr.train)return;tr.callTrain();T('踏切が鳴っています','平交道警報響起，電車即將通過（南邊）');break;
-  case'ambulance':{if(tr.cars.some(c=>c.type=='ambulance'))return;const c=tr.spawnType('ambulance',90,170);if(!c)return;c.siren=1;c.vx_=15;T('救急車が通ります','救護車接近，車輛會靠邊讓道');break}
-  case'quake':this.q=9;G.uQuake.value=.001;w.au.alert();T('地震です！','偵測到搖晃，請遠離圍牆和電線桿（模擬）',7000);w.peds.panic=9;setTimeout(()=>this.scare(),900);break;
-  case'blackout':if(w.env.power<1)return;w.env.power=0;w.env.dirty=9;this.pw=14;w.au.noise(.25,{f:90,type:'lowpass',g:1});T('停電発生','附近停電，號誌和店家的燈都熄了');break;
-  case'crows':this.scare();T('カラスが飛び立った','烏鴉從電線上飛起');break;
-  case'wind':w.env.gust=1;this.gt=9;this.scareIf();T('突風','一陣強風吹過，落葉四散');break;
-  case'bike':{const d=Math.random()<.5?1:-1,s=w.pl.z>0?1:-1;if(Math.abs(w.pl.z)>14||Math.abs(w.pl.x)>150)return;const x=w.pl.x-d*34;const z=s>0?4.95:-4.6;const n=pick([['Female_Adult_02',1],['Male_Adult_05',0],['Business_Male_03',0],['Female_Adult_09',1]]);w.peds.cyclist(n[0],n[1],[x,z,d]);if(!this.bk){this.bk=1;T('自転車が来ます','有人騎腳踏車經過，擋到路會按鈴')}break}
-  case'jay':{const c=w.peds.list.filter(p=>p.st=='walk'&&!p.inside&&!p.et&&!p.down&&!p.idle&&!p.flee&&Math.hypot(p.x-w.pl.x,p.z-w.pl.z)<45).sort((a,b)=>Math.hypot(a.x-w.pl.x,a.z-w.pl.z)-Math.hypot(b.x-w.pl.x,b.z-w.pl.z))[0];if(!c)return;const n=tr.nearNode(c.x,-c.z);const ew=Math.abs(c.z+n.y)<7,rx=ew?c.x:n.x-(c.x-n.x),rz=ew?-n.y-(c.z+n.y):c.z;if(!ew&&Math.abs(c.x-n.x)>7)return;let b=null,bd=1e9;for(const k in w.NODES){const q=w.NODES[k],d=Math.hypot(q.x-rx,q.z-rz);if((ew?Math.abs(q.z-rz):Math.abs(q.x-rx))<1.2&&d<bd&&!/^k/.test(k)){bd=d;b=q}}if(!b)return;c.jay=1;c.jT=11;c.from={x:c.x,z:c.z,k:'_',e:[]};c.to=b;c.et='';c.sp=2.1;c.wait=0;T('飛び出し注意','有人直接穿越馬路，車輛緊急煞車');break}
-  case'wallet':{if(this.item)return;const s=Math.sign(w.pl.z||1),x=Math.max(-80,Math.min(80,w.pl.x+pick([-1,1])*R(4,8)));const z=w.pl.z+R(-2,2);const[a,b]=w.collide(x,z,.4);this.item=this.wm;this.item.position.set(a,w.ground(a,b)+.013,b);this.item.rotation.y=R(0,6);w.scene.add(this.item);T('財布が落ちている','附近有人掉了錢包，找找看，可以交給便利商店');break}
-  case'chime':w.au.chime(-20,-30);T('夕方の時報','鎮上廣播播放童謠《夕燒小燒》，提醒孩子回家');break;
+  case'train':if(tr.train)return;tr.callTrain();break;
+  case'ambulance':{if(tr.cars.some(c=>c.type=='ambulance'))return;const c=tr.spawnType('ambulance',90,170);if(!c)return;c.siren=1;c.vx_=15;break}
+  case'blackout':if(w.env.power<1)return;w.env.power=0;w.env.dirty=9;this.pw=R(16,40);w.au.noise(.25,{f:90,type:'lowpass',g:1});break;
+  case'crows':this.scare();break;
+  case'wind':w.env.gust=1;this.gt=9;this.scareIf();break;
   
   case'thunder':w.env.weather='storm';this.w.au;T('ゲリラ豪雨','午後雷陣雨來襲',4200);this.th=6;break}}
  scareIf(){if(Math.random()<.6)this.scare()}
@@ -33,11 +28,11 @@ export class Events{
  update(dt,now){const w=this.w,env=w.env;
   // below ground you neither see nor hear the street, only the big shakes
   const under=w.pl.y<-1.2;if(under){this.next=Math.max(this.next,3);this.wxT=Math.max(this.wxT||0,2)}
-  this.next-=dt;if(this.next<0){this.next=R(22,48);const h=env.time,L=['train','train','bike','bike','bike','ambulance','crows','wind','jay','jay','wallet'];if(Math.random()<.10)L.push('quake','quake');if(env.night>.6)L.push('blackout');if(env.time>13&&env.time<18&&env.weather!='storm')L.push('thunder');const c=L.filter(k=>k!=this.last);this.fire(pick(c))}
-  if(this.auto){this.wxT-=dt;if(this.wxT<0){this.wxT=R(90,190);env.weather=pick({clear:['cloudy','cloudy','rain'],cloudy:['clear','clear','rain'],rain:['cloudy','clear','storm'],storm:['rain','cloudy']}[env.weather]);if(env.weather=='rain')w.toast('雨が降ってきた','開始下雨了，按 U 可以撐傘')}}
-  const d=Math.floor(env.time);if(d==17&&this.chimed!=17&&!under){this.fire('chime')}this.chimed=d;
+  this.next-=dt;if(this.next<0){this.next=R(70,160);const L=['train','train','train','ambulance','crows','wind'];if(env.night>.6&&Math.random()<.35)L.push('blackout');this.fire(pick(L.filter(k=>k!=this.last)))}
+  if(this.auto){this.wxT-=dt;if(this.wxT<0){this.wxT=R(90,190);env.weather=pick({clear:['cloudy','cloudy','rain'],cloudy:['clear','clear','rain'],rain:['cloudy','clear','storm'],storm:['rain','cloudy']}[env.weather]);if(env.weather=='rain')w.toast('雨','按 U 撐傘',2600)}}
+  
   if(this.q>0){this.q-=dt;const e=9-this.q;G.uQuake.value=Math.min(1,e/1.8)*Math.min(1,this.q/3.5);if(this.q<=0){G.uQuake.value=0;w.toast('揺れが収まりました','搖晃停止了')}}
-  if(this.pw>0){this.pw-=dt;if(this.pw<1.2&&this.pw>.2)env.power=Math.random()<.25?1:0;if(this.pw<=0){env.power=1;env.dirty=9;w.toast('復旧しました','電力恢復了')}}
+  if(this.pw>0){this.pw-=dt;if(this.pw<1.2&&this.pw>.2)env.power=Math.random()<.25?1:0;if(this.pw<=0){env.power=1;env.dirty=9;}}
   if(this.gt>0){this.gt-=dt;env.gust=Math.max(env.gust,Math.min(1,this.gt/3))}
   if(env.weather=='storm'&&env.rain>.7){this.th=(this.th??8)-dt;if(this.th<0){this.th=R(7,20);env.flash=1.4;const l=R(.4,2.6);setTimeout(()=>w.au.thunder(1.2-l*.3),l*1000)}}
   for(const p of w.peds.list)if(p.jay){p.jT-=dt;if(p.jT<0){p.jay=0;p.sp=1.3}}

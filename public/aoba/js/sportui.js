@@ -1,6 +1,6 @@
 // Displays of the hand-built cars, drawn on canvases: a wide race cluster and an upright touch panel (own layout: petal motif)
 const F=(x,s,z=500)=>x.font=`${z} ${s}px "Segoe UI",Roboto,"Noto Sans JP",sans-serif`,TAU=Math.PI*2;
-export const UI={sport:{hot:'#ff3b2c',soft:'#ff8a5c',scr:[320,514]},sport2:{hot:'#ff8a1f',soft:'#ffc061',scr:[320,514]}};
+export const UI={sport:{hot:'#ff3b2c',soft:'#ff8a5c',scr:[320,514]},sport2:{hot:'#ff8a1f',soft:'#ffc061',scr:[320,514]},azure:{hot:'#2f8cff',soft:'#8cc4ff',scr:[868,272]},forge:{hot:'#ff6a1a',soft:'#ffb070',scr:[868,272]},ridge:{hot:'#ff7a2a',soft:'#ffc08a',scr:[868,272]},regent:{hot:'#d9a566',soft:'#f0d3a8',scr:[868,272]},crest:{hot:'#ff3344',soft:'#ff9aa2',scr:[868,272]}};
 // one petal: a pointed leaf along an angle
 const petal=(x,cx,cy,a,r0,r1,w)=>{const c=Math.cos(a),s=Math.sin(a),m=(r0+r1)/2;x.beginPath();x.moveTo(cx+c*r0,cy+s*r0);x.quadraticCurveTo(cx+c*m-s*w,cy+s*m+c*w,cx+c*r1,cy+s*r1);x.quadraticCurveTo(cx+c*m+s*w,cy+s*m-c*w,cx+c*r0,cy+s*r0);x.fill()};
 export function gaugeS(cv,c,b,w,type,vm){const x=cv.getContext('2d'),W=cv.width,H=cv.height,U=UI[type],red=b.D.red,rpm=b.rpm,q=Math.min(1.06,rpm/red),sp=Math.round(Math.abs(c.v)*3.6),g=b.rev?'R':sp<1&&b.th<.05?'N':String(b.gear);x.fillStyle='#040506';x.fillRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle';

@@ -9,6 +9,7 @@ export function parseAnims(buf){const dv=new DataView(buf),n=dv.getUint32(0,true
    if(node=='Bip01'){for(let i=0;i<cnt;i++){v[i*3]=0;v[i*3+2]=0}}tr.push(new THREE.VectorKeyframeTrack(node+'.position',T,v))}}CLIP[c.n]=new THREE.AnimationClip(c.n,c.d,tr)}}
 const UP=/^Bip01_([LR]_(Clavicle|UpperArm|Forearm|Hand|Finger)|Neck|Head)/;
 const masked=(n,up)=>{const k=n+(up?'#U':'#L');if(!CLIP[k]){const c=CLIP[n];if(!c)return null;CLIP[k]=new THREE.AnimationClip(k,c.duration,c.tracks.filter(t=>UP.test(t.name)==up))}return CLIP[k]};
+const cl_=v=>Math.max(-.16,Math.min(.16,v));
 export class Human{
  constructor(src,fem){this.fem=fem;this.g=new THREE.Group();const m=this.m=clone(src);this.g.add(m);this.b={};m.traverse(o=>{if(o.isBone||o.name.startsWith('Bip01'))this.b[o.name.replace('Bip01_','')]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
   this.mx=new THREE.AnimationMixer(m);this.act={};this.cur=null;this.rot=0}
@@ -19,6 +20,8 @@ export class Human{
  aim(bone,child,target){bone.updateWorldMatrix(true,false);child.updateWorldMatrix(false,false);bone.getWorldPosition(a1);child.getWorldPosition(a2);a3.copy(a2).sub(a1).normalize();a4.copy(target).sub(a1).normalize();q1.setFromUnitVectors(a3,a4);bone.getWorldQuaternion(q2);q2.premultiply(q1);bone.parent.getWorldQuaternion(q1).invert();bone.quaternion.copy(q1.multiply(q2));bone.updateWorldMatrix(false,true)}
  // bend the knees and lean while both feet stay where the clip put them
  crouch(k){if(k<.01)return;this.g.updateMatrixWorld(true);const b=this.b,r=b.Bip01||this.m.getObjectByName('Bip01');if(!r||!b.L_Foot)return;const L=b.L_Foot.getWorldPosition(V()),R=b.R_Foot.getWorldPosition(V()),f=this.dir(0,0,1);const w=r.getWorldPosition(V());w.y-=.27*k;r.parent.worldToLocal(w);r.position.copy(w);const ax=this.dir(1,0,0);const lean=(o,a)=>{if(!o)return;o.parent.getWorldQuaternion(q1);q2.setFromAxisAngle(ax,a);const q=q1.clone().invert().multiply(q2).multiply(q1);o.quaternion.premultiply(q);o.updateWorldMatrix(true,true)};lean(b.Spine,.30*k);lean(b.Spine1,.22*k);lean(b.Neck,-.38*k);this.g.updateMatrixWorld(true);this.ik('L_Thigh','L_Calf','L_Foot',L,f);this.ik('R_Thigh','R_Calf','R_Foot',R,f)}
+ // stealth: hips low, back rounded, elbows in and hands ready; m is how much of a walk is underneath
+ sneak(k,m){if(k<.01)return;this.crouch(k*(.98-.22*m));const f=this.dir(0,0,1),sd=this.dir(1,0,0),b=this.b;for(const[n,s,o]of[['L',1,'R'],['R',-1,'L']]){const p=b[n+'_UpperArm'].getWorldPosition(V()),h=b[n+'_Hand'].getWorldPosition(V()),sw=b[o+'_Foot'].getWorldPosition(V()).sub(b[n+'_Foot'].getWorldPosition(V())).dot(f);const t=p.clone().addScaledVector(f,.15+cl_(sw*.19)*m).addScaledVector(sd,s*.05);t.y-=.43-cl_(sw*.12)*m-Math.max(0,cl_(sw*.3))*.5*m;this.ik(n+'_UpperArm',n+'_Forearm',n+'_Hand',h.lerp(t,k*.8),f.clone().multiplyScalar(-.9).addScaledVector(sd,s*.35).setY(-.3))}}
  // leap: legs, arms and back posed from body-relative targets (metres from hip / shoulder), blended over the clip
  leap(o,w){if(w<.01)return;const b=this.b,f=this.dir(0,0,1),sd=this.dir(1,0,0);this.g.updateMatrixWorld(true);const turn=(n,a)=>{const q=b[n];if(!q)return;q.parent.getWorldQuaternion(q1);q2.setFromAxisAngle(sd,a);q.quaternion.premultiply(q1.clone().invert().multiply(q2).multiply(q1));q.updateWorldMatrix(true,true)};
   turn('Spine',o.lean*.5*w);turn('Spine1',o.lean*.5*w);turn('Neck',-o.lean*.75*w);
@@ -78,6 +81,7 @@ export class Peds{
    if(p.brawl>0&&p.st=='walk'){w.mv.brawl(p,dt,dc);continue}
    if(p.st=='enemy'){w.game.enemy(p,dt,now,dc);continue}
    if(p.st=='still'){p.mx.update(dt);p.y=p.yy??w.ground(p.x,p.z);p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.rot;p.g.visible=dc<130&&!p.hide;continue}
+   if(w.ug&&p.st=='walk'&&p.yy==null){p.g.visible=false;continue}
    if(dc>128||dc>72&&(p.x-w.cam.position.x)*w.fw.x+(p.z-w.cam.position.z)*w.fw.z<0){this.reset(p);continue}
    if(p.flee>0){p.flee-=dt;let ax=p.x-p.fx,az=p.z-p.fz;const l=Math.hypot(ax,az)||1;ax/=l;az/=l;p.v+=(3.7-p.v)*Math.min(1,dt*4);const q=w.collide(p.x+ax*p.v*dt,p.z+az*p.v*dt,.22,1);const mv=Math.hypot(q[0]-p.x,q[1]-p.z);if(mv<p.v*dt*.4){const t=p.fx;p.fx=p.x-(p.z-p.fz);p.fz=p.z+(p.x-t)}p.x=q[0];p.z=q[1];p.rot=Math.atan2(ax,az);p.y=p.yy??w.ground(p.x,p.z);p.g.position.set(p.x,p.y,p.z);p.g.rotation.y=p.rot;p.upper(null);p.play('run_neutral',.2,1);p.mx.update(dt);p.um.visible=p.ph.visible=false;if(p.flee<=0){let b=null,bd=1e9;for(const n of TRAVEL){const d=Math.hypot(n.x-p.x,n.z-p.z);if(d<bd){bd=d;b=n}}p.from={x:p.x,z:p.z,k:'_',e:[]};p.to=b;p.et=''}continue}
    const tx=p.to.x,tz=p.to.z,fx=p.from.x,fz=p.from.z;let ex=tx-fx,ez=tz-fz;const l=Math.hypot(ex,ez)||1;ex/=l;ez/=l;const s=(p.x-fx)*ex+(p.z-fz)*ez;let go=true;
