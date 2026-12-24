@@ -1,0 +1,12 @@
+// Hand-built cars from an own glb (m/sport.glb ...): parts are already split into door, calipers, cabin and four levels of detail
+import {mergeUber} from './uber.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {M} from './mats.js';
+export const SUPER=['sport','sport2'];
+// swap the old models of the same name for the new ones inside the vehicle scene
+export function adopt(veh,L){SUPER.forEach((n,i)=>{const s=L[i];if(!s)return;for(const k of[n,'cp_'+n])veh.getObjectByName(k)?.removeFromParent();for(const o of[...(s.scene||s).children])veh.add(o)})}
+export function superE(r,n,scene,um,cap,Inst){const E={w:[],full:1,v2:1};r.position.set(0,0,0);r.updateMatrixWorld(true);const inv=r.matrixWorld.clone().invert(),N=k=>r.getObjectByName(n+'_'+k),gl=o=>o.material.name=='glassc'||o.material.name=='lens';
+ const mg=(o,skip=gl)=>{const g=mergeUber(o,skip);return g.applyMatrix4(inv.clone().multiply(o.matrixWorld))},panes=o=>['glassc','lens'].map(k=>{const L=[];o.traverse(q=>{if(q.isMesh&&q.material.name==k){const g=q.geometry.clone().applyMatrix4(inv.clone().multiply(q.matrixWorld));for(const a in g.attributes)if(!/position|normal/.test(a))g.deleteAttribute(a);L.push(g)}});return L.length?[k,mergeGeometries(L)]:null}).filter(Boolean),pane=(L,c)=>L.map(([k,g])=>new Inst(scene,g,[M.glassT,M.cglass],c,{noAO:1,cs:false}).solo(k=='lens'?0:1));
+ const nr=N('near'),dr=N('door'),gb=panes(nr),gd=panes(dr);E.b=[...pane(gb,6),...pane(gd,6)];E.go=pane(gb,2);E.gd=pane(gd,2);const a=mg(nr),b=mg(dr);E.uo=new Inst(scene,a,[um],2);E.ud=new Inst(scene,b,[um],2);E.u=new Inst(scene,mergeGeometries([a,b]),[um],4);
+ E.um=new Inst(scene,mg(N('mid')),[um],8,{cs:false});E.bl=[new Inst(scene,mg(N('lod')),[um],cap,{cs:false})];const f=mg(N('flod'));E.b2=[new Inst(scene,f,[um],cap,{cs:false})];E.bs=[new Inst(scene,mg(N('lod')),[um],cap,{so:1})];E.cab=new Inst(scene,mg(N('cabin')),[um],8,{cs:false});E.cal=new Inst(scene,mergeUber(N('cal'),()=>false),[um],32,{cs:false});
+ for(const c of r.children)if(/_wheel\d/.test(c.name))E.w.push([c.position.x,c.position.y,c.position.z,/R$/.test(c.name)?1:0,/wheel1/.test(c.name),c.scale.z]);const w=N('wheel0L'),l=N('wlod');w.removeFromParent();l.removeFromParent();w.position.set(0,0,0);w.updateMatrixWorld(true);l.updateMatrixWorld(true);E.wi=new Inst(scene,mergeUber(w,()=>false),[um],24);E.wl=new Inst(scene,mergeUber(l,()=>false),[um],cap*4);return E}

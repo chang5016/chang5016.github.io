@@ -9,7 +9,8 @@ export const DYN={
  taxi:{fx:1.43,m:1420,cg:.55,wb:2.79,tr:1.51,bf:.56,dr:0,R:0.33,f:1.35,z:2.7,mu:1.16,tq:T([700,140],[2200,185],[3600,190],[5200,165],[6000,125]),red:6000,g:[3.6,2.1,1.4,1.0,.75],fd:4.1,cda:.72,br:7600,st:.66,cyl:4},
  police:{fx:1.43,m:1560,cg:.52,wb:2.79,tr:1.5,bf:.54,dr:.3,R:0.33,f:1.7,z:3.4,mu:1.28,tq:T([800,260],[2000,350],[4400,365],[6000,330],[6800,250]),red:6800,g:[3.5,2.2,1.55,1.18,.94,.76],fd:3.9,cda:.70,br:9600,st:.62,cyl:6},
  van:{fx:1.35,m:1750,cg:.72,wb:2.57,tr:1.45,bf:.56,dr:0,R:0.335,f:1.35,z:2.8,mu:1.06,tq:T([800,180],[2200,235],[3600,240],[4800,205],[5400,150]),red:5400,g:[4.1,2.2,1.4,1.0,.76],fd:3.9,cda:1.05,br:8600,st:.62,cyl:4},
- sport:{fx:1.252,m:1380,cg:.42,wb:2.805,tr:1.94,bf:.47,dr:.12,R:.375,f:2.15,z:4.2,mu:1.24,tq:T([900,330],[2400,460],[4800,520],[6800,500],[7800,410]),red:7800,g:[3.15,2.05,1.50,1.17,.94,.78],fd:4.3,cda:.62,br:11500,st:.60,cyl:8,dn:.9},
+ sport:{fx:1.27,m:1350,cg:.40,wb:2.68,tr:1.65,bf:.42,dr:0,R:.345,f:2.3,z:4.2,mu:1.72,tq:T([900,480],[2200,760],[3000,900],[5800,890],[7200,780],[8200,620]),red:8200,g:[3.10,2.12,1.60,1.27,1.05,.89,.74],fd:3.72,cda:1.02,br:21000,st:.60,cyl:8,dn:1.9},
+ gt:{fx:1.36,m:1900,cg:.44,wb:2.72,tr:1.66,bf:.485,dr:.44,R:.345,f:2.05,z:4.2,mu:1.50,ev:1,tw:9200,pw:640000,rg:.16,tq:T([0,1000],[9000,1000],[19000,420]),red:19000,g:[9.0],fd:1,cda:.56,br:19500,st:.60,cyl:0,dn:1.1},
  ambulance:{fx:1.62,m:2650,cg:.85,wb:3.17,tr:1.62,bf:.52,dr:0,R:0.35,f:1.4,z:2.9,mu:1.06,tq:T([700,300],[2000,390],[3400,395],[4400,340],[4900,240]),red:4900,g:[4.2,2.4,1.5,1.0,.76],fd:3.9,cda:1.5,br:12500,st:.62,cyl:6},
  truck:{fx:2.05,m:4200,cg:1.05,wb:3.8,tr:1.64,bf:.45,dr:0,R:.36,f:1.55,z:3.3,mu:.94,tq:T([600,340],[1500,430],[2400,430],[3000,370],[3400,240]),red:3400,g:[5.6,3.1,1.9,1.25,1.0,.76],fd:4.3,cda:3.1,br:21000,st:.68,cyl:4},
  bus:{fx:3.0,m:9200,cg:1.15,wb:5.3,tr:2.12,bf:.40,dr:0,R:.48,f:1.15,z:2.6,mu:.92,tq:T([500,800],[1200,1050],[1800,1050],[2300,860],[2600,560]),red:2600,g:[5.9,3.3,2.0,1.3,1.0,.78],fd:4.6,cda:5.0,br:62000,st:.78,cyl:6},
@@ -19,6 +20,7 @@ const curve=(q,r)=>{if(r<=q[0][0])return q[0][1]*Math.max(.35,r/q[0][0]);for(let
 // normalised tyre curve: 1 at s=1, falls towards .8 when sliding
 const tyre=s=>Math.sin(1.36*Math.atan(2.15*s-.10*(2.15*s-Math.atan(2.15*s))))*1.002;
 const KP=.105; // peak slip ratio
+DYN.sport2={...DYN.sport,m:1390,mu:DYN.sport.mu*1.02};
 export class Body{
  constructor(type,x,y,z,a,v=0){const D=this.D=DYN[type];this.type=type;this.p=[x,y+D.cg,z];this.q=[0,Math.sin(a/2),0,Math.cos(a/2)];this.v=[Math.cos(a)*v,0,-Math.sin(a)*v];this.w=[0,0,0];this.gear=1;this.rpm=900;this.sh=0;this.st=0;this.th=0;this.bk=0;this.air=0;this.slip=0;this.jolt=0;this.load=0;
   if(D.bike){this.a=a;this.lean=0;this.lr=0;this.pit=0;this.pr=0;this.vy=0;this.sp=v;this.lat=0;this.y=y;this.fy=y;this.ry=y;this.rv=0;this.fv=0;this.wh=[{w:v/D.R,s:0,on:1,r:0},{w:v/D.R,s:0,on:1,r:0}];return}
@@ -27,7 +29,7 @@ export class Body{
  rot(v){const[x,y,z,w]=this.q,[a,b,c]=v;const tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a);return[a+w*tx+y*tz-z*ty,b+w*ty+z*tx-x*tz,c+w*tz+x*ty-y*tx]}
  irot(v){const[x,y,z,w]=this.q;this.q=[-x,-y,-z,w];const r=this.rot(v);this.q=[x,y,z,w];return r}
  // engine torque at the wheels and automatic gearbox
- drive(dt,th,om,rev){const D=this.D;this.sh=Math.max(0,this.sh-dt);const R=rev?-D.g[0]*1.05:D.g[this.gear-1],rat=R*D.fd;const wr=Math.abs(om*rat)*9.549;const idle=D.cyl==1?1500:D.bike?1300:800;const slipClutch=Math.max(idle,Math.min(D.red*.42,idle+th*D.red*.36));const tg=Math.max(wr,this.gear==1||rev?slipClutch:idle);this.rpm+=(tg-this.rpm)*Math.min(1,dt*(this.sh>0?9:22));
+ drive(dt,th,om,rev){const D=this.D;if(D.ev){const w=Math.abs(om),v=w*D.R;this.rpm=w*D.g[0]*9.549;this.gear=1;this.sh=0;return rev?-th*D.tw*.55*(v>12?0:1):th*Math.min(D.tw,D.pw/Math.max(w,1))*cl((72.5-v)/3,0,1)-(1-th)*D.rg*D.m*G*D.R*cl((v-1)/4,0,1)*Math.sign(om)}this.sh=Math.max(0,this.sh-dt);const R=rev?-D.g[0]*1.05:D.g[this.gear-1],rat=R*D.fd;const wr=Math.abs(om*rat)*9.549;const idle=D.cyl==1?1500:D.bike?1300:800;const slipClutch=Math.max(idle,Math.min(D.red*.42,idle+th*D.red*.36));const tg=Math.max(wr,this.gear==1||rev?slipClutch:idle);this.rpm+=(tg-this.rpm)*Math.min(1,dt*(this.sh>0?9:22));
   let tq=curve(D.tq,this.rpm)*th;if(this.rpm>D.red)tq=0;tq-=(1-th)*(D.tq[2][1]*.10+D.tq[2][1]*.13*this.rpm/D.red)*(wr>idle*1.05?1:0);if(this.sh>0)tq*=.08;
   if(!rev&&this.sh<=0){const up=D.red*(.52+.42*Math.pow(th,.7)),dn=D.red*(.22+.34*th);if(wr>up&&this.gear<D.g.length&&this.slip<1.4){this.gear++;this.sh=D.bike?.09:D.cyl==8?.10:.22;this.up=1}else if(this.gear>1&&wr<dn&&wr*D.g[this.gear-2]/D.g[this.gear-1]<D.red*.9){this.gear--;this.sh=.12;this.up=-1}}
   return tq*rat*.9}
@@ -51,7 +53,7 @@ export class Body{
      const vl=pv[0]*d[0]+pv[1]*d[1]+pv[2]*d[2],vs=pv[0]*s[0]+pv[1]*s[1]+pv[2]*s[2];const mu=D.mu*wet*(1-.10*(Fz/W.Fz0-1)*.55)*(inp.grass?.62:1);const AP=(D.m>3000?.115:.098)*(W.fr?1.10:.90);const vr=Math.max(Math.abs(vl),2.4);
      const sx=om=>(om*D.R-vl)/vr/KP,sy=-vs/vr/AP;
      // torque on the wheel: engine, brakes with anti-lock, handbrake on the rear
-     let Tw=dT*(W.fr?D.dr:1-D.dr)/2;const lsd=(o.w-W.w)*(W.fr?14:38)*(D.m/1300)*(W.fr?D.dr>0?1:0:D.dr<1?1:0);Tw+=cl(lsd,-900,900);if(!inp.hb&&Math.abs(Tw)>0){const lim=mu*Fz*D.R*(D.cyl==8?1.35:1.12);Tw=cl(Tw,-lim,lim)}
+     let Tw=dT*(W.fr?D.dr:1-D.dr)/2;const lsd=(o.w-W.w)*(W.fr?14:38)*(D.m/1300)*(W.fr?D.dr>0?1:0:D.dr<1?1:0);Tw+=cl(lsd,-900,900);if(!inp.hb&&Math.abs(Tw)>0){const lim=mu*Fz*D.R*(D.cyl==8?1.35:D.ev?1.02:1.12);Tw=cl(Tw,-lim,lim)}
      const S0=Math.hypot(sx(W.w),sy)+1e-6,mag=mu*Fz*tyre(S0);let fx=mag*sx(W.w)/S0;const J=mu*Fz*tyre(S0)/S0*D.R/vr/KP;let wn=(W.w+h/W.I*(Tw-D.R*(fx-J*W.w)))/(1+h/W.I*D.R*J);
      let Tb=this.bk*D.br*D.R*(W.fr?.33:.17)*1.0;if(!inp.hb||W.fr){const sl_=(wn*D.R-vl)/vr;if(this.bk>.1&&Math.abs(vl)>2.5&&sl_*Math.sign(vl)<-.10)Tb*=.12}if(inp.hb&&!W.fr)Tb+=D.m*G*D.R*1.1;const dw=h*Tb/W.I;wn=Math.abs(wn)<=dw?0:wn-Math.sign(wn)*dw;
      W.w=wn;const a=sx(wn),S=Math.hypot(a,sy)+1e-6,mg=mu*Fz*tyre(S);fx=mg*a/S;let fy=mg*sy/S;
