@@ -2,7 +2,9 @@
 import {mergeUber} from './uber.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {M} from './mats.js';
-export const SUPER=['sport','sport2'];
+export const SUPER=['sport','sport2','azure','forge','ridge','regent','crest'];
+// factory colours of the road cars, the first one being the show car's
+export const PAINT={azure:[0x07184a,0x07184a,0xa9acb0,0x5c070c,0x121416],forge:[0x2c2f33,0x2c2f33,0x47090d,0x16231c],ridge:[0x85755b,0x85755b,0x3d4738,0x7d8083,0x161718],regent:[0x6e6a67,0x6e6a67,0x0f1013,0xcfcec9,0x131c30],crest:[0x7d050c,0x7d050c,0x111316,0xcfd1d2,0x1d3048]};
 // swap the old models of the same name for the new ones inside the vehicle scene
 export function adopt(veh,L){SUPER.forEach((n,i)=>{const s=L[i];if(!s)return;for(const k of[n,'cp_'+n])veh.getObjectByName(k)?.removeFromParent();for(const o of[...(s.scene||s).children])veh.add(o)})}
 export function superE(r,n,scene,um,cap,Inst){const E={w:[],full:1,v2:1};r.position.set(0,0,0);r.updateMatrixWorld(true);const inv=r.matrixWorld.clone().invert(),N=k=>r.getObjectByName(n+'_'+k),gl=o=>o.material.name=='glassc'||o.material.name=='lens';

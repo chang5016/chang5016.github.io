@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {patch,G,M,tex,preCar,isLite,ROOM} from './mats.js';
 export const LAYERS=['conc','conc2','cb','kawara','siding','slate','tileA','tileB','plaster','sheet','shutter','granite','wood','gravel'];
 export const RM={metal:[.42,1],plastic:[.5,0],ceram:[.2,0],alloy:[.26,0],cloth:[.95,0],frost:[.3,0],wood2:[.55,0],mirror:[.03,1],tire:[.9,0],chrome:[.12,1],carint:[.85,0],hlamp:[.1,0],blinker:[.2,0],signwhite:[.5,0],crow:[.6,0],steel:[.24,1],suede:[.95,0],leather:[.5,0]};
-export const LID={gpaint:31,jpaint:31,carbon:32,suede:33,mesh:34,revl:35,leath:36,glow:37,gblink:38,paintc:24,beacon:25,L_tail:26,lampy:21,lampw:20,trainlamp:20,hlamp:27,drl:29,blinker:30,candy:40,carbon:41,carbonm:42,grille:43,suede:44,leather:45};
+export const LID={gpaint:31,jpaint:31,carbon:32,suede:33,mesh:34,revl:35,leath:36,glow:37,gblink:38,paintc:24,beacon:25,L_tail:26,lampy:21,lampw:20,trainlamp:20,hlamp:27,drl:29,blinker:30,candy:40,carbon:41,carbonm:42,grille:43,suede:44,leather:45,revw:46,seqb:47,scan:48,glowc:49};
 const img=u=>new Promise((r,e)=>{const i=new Image();i.onload=()=>r(i);i.onerror=e;i.src=THREE.DefaultLoadingManager.resolveURL('t/'+u+'.webp')});
 export async function buildArrays(S){const n=LAYERS.length,A=new Uint8Array(S*S*4*n),B=new Uint8Array(S*S*4*n),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});const rd=i=>{x.drawImage(i,0,0,S,S);return x.getImageData(0,0,S,S).data};
  const L=await Promise.all(LAYERS.map(l=>Promise.all([img(l+'_d'),img(l+'_n'),img(l+'_r')])));L.forEach(([d,nn,rr],k)=>{A.set(rd(d),k*S*S*4);const a=rd(nn).slice(),b=rd(rr);for(let i=0;i<S*S;i++){const o=(k*S*S+i)*4;B[o]=a[i*4];B[o+1]=a[i*4+1];B[o+2]=b[i*4+1];B[o+3]=b[i*4]}});
@@ -12,12 +12,12 @@ export async function buildArrays(S){const n=LAYERS.length,A=new Uint8Array(S*S*
  U.tD.value?.dispose();U.tN.value?.dispose();U.tD.value=mk(A,true);U.tN.value=mk(B,false);buildArrays.S=S}
 export const U={tD:{value:null},tN:{value:null},tSg:{value:null},tWn:{value:null}};
 export function uberMat(veh){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:0,side:veh?THREE.DoubleSide:THREE.FrontSide});
- patch(m,'wall',{key:'ub'+(veh?1:0),uniforms:U,nk:'1.3',spec:'.14',noground:1,vhead:`attribute vec2 aLay;varying vec2 vU;varying vec2 vL;varying float vS;${veh?'attribute vec3 iPaint;attribute vec4 iLt;varying vec3 vP;varying vec4 vLt;':''}`,vert:`vU=uv;vL=aLay;vS=0.;
+ patch(m,'wall',{key:'ub'+(veh?1:0),uniforms:U,nk:'1.3',spec:'.14',noground:1,vhead:`attribute vec2 aLay;varying vec2 vU;varying vec2 vL;varying float vS;${veh?'attribute vec3 iPaint;attribute vec4 iLt;varying vec3 vP;varying vec4 vLt;varying vec3 vO;':''}`,vert:`vU=uv;vL=aLay;vS=0.;
   #ifdef USE_INSTANCING
    vS=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);
   #endif
-  ${veh?'vP=iPaint;vLt=iLt;':''}`,
- fhead:`${ROOM}precision highp sampler2DArray;varying vec2 vU;varying vec2 vL;varying float vS;uniform sampler2DArray tD,tN;uniform sampler2D tSg,tWn;float uR=.5,uM=0.;vec4 uN=vec4(.5,.5,.6,1.);int uL=0;vec3 uE=vec3(0.);${veh?'varying vec3 vP;varying vec4 vLt;':''}`,
+  ${veh?'vP=iPaint;vLt=iLt;vO=position;':''}`,
+ fhead:`${ROOM}precision highp sampler2DArray;varying vec2 vU;varying vec2 vL;varying float vS;uniform sampler2DArray tD,tN;uniform sampler2D tSg,tWn;float uR=.5,uM=0.;vec4 uN=vec4(.5,.5,.6,1.);int uL=0;vec3 uE=vec3(0.);${veh?'varying vec3 vP;varying vec4 vLt;varying vec3 vO;':''}`,
  get color(){return `uL=int(vL.x+.5);vec2 gx=dFdx(vU),gy=dFdy(vU);vec3 vc=vColor.rgb;
   if(uL<14){vec4 c=textureGrad(tD,vec3(vU,float(uL)),gx,gy);${isLite()?'uR=.8;':'uN=textureGrad(tN,vec3(vU,float(uL)),gx,gy);uR=uN.z;'}diffuseColor.rgb=c.rgb*vc;if(uL==6||uL==7)uR*=.62;}
   else if(uL==14){uM=step(1.,vL.y);uR=(vL.y-uM)/.98;uM*=.45+.5*step(uR,.3);diffuseColor.rgb=vc;}
@@ -41,6 +41,10 @@ export function uberMat(veh){const m=new THREE.MeshStandardMaterial({vertexColor
   else if(uL==26){diffuseColor.rgb=vec3(.35,.01,.01);uR=.2;uE=vec3(1.,.04,.02)*(vLt.y*2.+step(.01,vLt.x)*.8);}
   else if(uL==29){diffuseColor.rgb=vec3(.72,.74,.78);uR=.12;uE=vec3(1.,.985,.95)*(step(.01,vLt.x)*2.2+vLt.x*2.5);}
   else if(uL==30){diffuseColor.rgb=vec3(.36,.075,.02);uR=.16;uE=vec3(1.,.36,.03)*vLt.z*2.6;}
+  else if(uL==46){diffuseColor.rgb=vec3(.60,.60,.62);uR=.15;uE=vec3(1.,.98,.94)*step(1.5,vLt.w)*3.2;}
+  else if(uL==47){float z=vLt.z,sd=vO.z<0.?1.:0.,on=z>2.1?1.:z>1.5?1.-sd:z>.5?sd:0.,ph=fract(vLt.w*.999);diffuseColor.rgb=vec3(.42,.12,.03);uR=.16;uE=vec3(1.,.36,.03)*on*smoothstep(0.,.10,mix(.42,1.02,ph*1.35)-abs(vO.z))*4.6;}
+  else if(uL==48){float lit=step(.01,vLt.x),sw=vLt.w<0.?smoothstep(0.,.14,-vLt.w*1.25-abs(vO.z)):1.;bool rr=vO.x<0.;diffuseColor.rgb=rr?vec3(.35,.01,.01):vec3(.72,.74,.78);uR=.12;uE=rr?vec3(1.,.05,.025)*(vLt.y*2.2+lit*1.5)*sw:vec3(1.,.985,.96)*(lit*3.0+vLt.x*2.6)*sw;}
+  else if(uL==49){float lit=step(.01,vLt.x),sw=vLt.w<0.?smoothstep(0.,.14,-vLt.w*1.25-abs(vO.z)):1.;diffuseColor.rgb=vc*.5;uR=.25;uE=vc*(.10+lit*sw*mix(3.4,4.4,uNight));}
   else if(uL==27){diffuseColor.rgb=vec3(.6,.62,.65);uR=.08;uE=vec3(1.,.95,.86)*vLt.x*6.;}`:''}
   ${veh?`else if(uL==40){diffuseColor.rgb=vP*1.15;uR=.33;uM=.62;vec2 q=vU*1500.,h=fract(sin(vec2(dot(floor(q),vec2(127.1,311.7)),dot(floor(q),vec2(269.5,183.3))))*43758.5453);float f=(1.-smoothstep(.4,1.1,max(length(gx),length(gy))*1500.));uN.xy=vec2(.5)+(h-.5)*.30*f;diffuseColor.rgb*=1.+(h.x-.5)*.35*f;}`:''}
   else if(uL==41||uL==42){vec2 q=vU*240.;float fw=1.-smoothstep(.30,.85,max(length(gx),length(gy))*240.),k=mod(floor(q.x)+floor(q.y),4.);bool wp=k<1.5;vec2 f=fract(q)-.5;uN.xy=vec2(.5)+(wp?vec2(.16,f.y*.5):vec2(f.x*.5,.16))*.75*fw;diffuseColor.rgb=vc*mix(1.,wp?1.5:.62,fw)*1.3;uR=uL==41?.36:.55;uM=.15;}

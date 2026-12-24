@@ -1,4 +1,5 @@
 // The player's own house: baked light, doors that open for you, bed, garage, gates, pool. Its data comes from src/house.py
+import {PAINT} from './supercar.js';
 import * as THREE from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {tex,patch,G,M,isLite} from './mats.js';
@@ -75,7 +76,7 @@ export class House{
  spawn(){const[x,y]=[9.55,4.75];return{x:this.o[0]+x,z:-(this.o[1]+y),y:.5,ry:-.62}}
  bays(){return[26.05,30,33.95].map(x=>({x:this.o[0]+x,z:-(this.o[1]+3.5),a:-Math.PI/2}))}
  // your own cars stand in the three bays; one that was wrecked is replaced
- cars(all){const w=this.w,T=w.tr,B=this.bays(),K=['gt','sport2','sport'],C=[null,0xe6e5e0,0x7a0b10],F=[0xd8d8d4,0x14161a,0];B.forEach((b,i)=>{const have=[...T.cars,...T.parked].find(c=>c.home===i+1&&!c.boom&&!c.dead);if(have&&!all)return;for(const c of T.parked)if(c.home===i+1){c.dead=1;if(c.col)c.col.off=true}T.parked=T.parked.filter(c=>!(c.home===i+1&&c.dead));if([...T.cars,...T.parked].some(c=>!c.dead&&Math.hypot(c.x-b.x,c.z-b.z)<3))return;const t=SPEC[K[i]]?K[i]:'sport',c=T.park(t,b.x,b.z,b.a,{own:1,keep:1,home:i+1});const h=SPEC[K[i]]?C[i]:F[i];if(h!=null)c.pc=new THREE.Color(h)})}
+ cars(all){const w=this.w,T=w.tr,R5=['forge','azure','crest','regent','ridge'],B=[...this.bays(),...R5.map((t,i)=>({x:this.o[0]+44.1,z:-(this.o[1]-1.9-2.9*i),a:Math.PI}))],K=['gt','sport2','sport',...R5],C=[null,0xe6e5e0,0x7a0b10,...R5.map(t=>PAINT[t][0])],F=[0xd8d8d4,0x14161a,0];B.forEach((b,i)=>{const have=[...T.cars,...T.parked].find(c=>c.home===i+1&&!c.boom&&!c.dead);if(have&&!all)return;for(const c of T.parked)if(c.home===i+1){c.dead=1;if(c.col)c.col.off=true}T.parked=T.parked.filter(c=>!(c.home===i+1&&c.dead));if([...T.cars,...T.parked].some(c=>!c.dead&&Math.hypot(c.x-b.x,c.z-b.z)<2.3))return;const t=SPEC[K[i]]?K[i]:'sport',c=T.park(t,b.x,b.z,b.a,{own:1,keep:1,home:i+1});const h=SPEC[K[i]]?C[i]:F[i];if(h!=null)c.pc=new THREE.Color(h)})}
  // a free place on the forecourt for a car that was bought
  slot(){const T=this.w.tr;for(const x of[37.8,41.4,45.1]){const X=this.o[0]+x,Z=-(this.o[1]-3.1);if(![...T.parked,...T.cars].some(c=>!c.dead&&Math.hypot(c.x-X,c.z-Z)<3))return{x:X,z:Z,a:-Math.PI/2}}return null}
  prompt(){const w=this.w,pl=w.pl,[a,b]=this.L(pl.x,pl.z),B=this.D.bed;if(Math.abs(pl.y-B[2])<.6&&a<3.3&&b>4.2&&b<7.1&&!w.inCar)return{t:'上床睡覺（體力全滿，睡到早上）',f:()=>this.sleep()};return null}
