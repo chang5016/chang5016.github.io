@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 export const Q={shade:'full'};
 const LFB=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=smoothstep(.01,.14,dot(normalize(vNormal),directLight.direction)*(gl_FrontFacing?1.:-1.));');
+// a single broken pixel must never reach the reflections or the picture
+THREE.ShaderChunk.opaque_fragment+='\n{vec3 q=gl_FragColor.rgb;gl_FragColor.rgb=vec3(q.r>=0.&&q.r<200.?q.r:q.r>=200.?200.:0.,q.g>=0.&&q.g<200.?q.g:q.g>=200.?200.:0.,q.b>=0.&&q.b<200.?q.b:q.b>=200.?200.:0.);}\n';
 export const G={uCube:{value:null},uAmbS:{value:new THREE.Color()},uAmbG:{value:new THREE.Color()},uHP:{value:new THREE.Vector4()},uHD:{value:new THREE.Vector3(1,0,0)},uTime:{value:0},uWet:{value:0},uRain:{value:0},uNight:{value:0},uPower:{value:1},uWind:{value:.35},uQuake:{value:0},uNoise:{value:null},uRefl:{value:null},uReflOn:{value:0},uPrA:{value:null},uPrB:{value:null},uLMB:{value:null},tRm:{value:null},uCA:{value:null},uCB:{value:null},uRM:{value:new THREE.Matrix4()},uRes:{value:new THREE.Vector2(1,1)}};
 const TL=new THREE.TextureLoader();let aniso=8;const F=false;export const TX=[];let texMax=4096;
 const fit=t=>{const src=t.userData.src||(t.userData.src=t.image);if(!src||!src.width)return;const m=Math.max(src.width,src.height),k=Math.min(1,(t.userData.big?texMax*2:texMax)/m),w=Math.round(src.width*k);if((t.image.width|0)==w)return;t.dispose();if(k==1)t.image=src;else{const c=document.createElement('canvas');c.width=w;c.height=Math.round(src.height*k);const x=c.getContext('2d',{alpha:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);t.image=c}t.needsUpdate=true};
@@ -38,7 +40,7 @@ const GI=(ex,lt)=>`${lt?'{':`#include <lights_fragment_maps>
    ${ex.noprobe?'':'vec3 a=texture2D(uPrA,pu).rgb;ra=mix(vec3(cs),clamp(a*a*1.25*1.08,0.,1.),inb*smoothstep(6.,2.,vWP.y));ra*=mix(.62,1.,smoothstep(.0,.9,vWP.y+wn.y*.5+.25));'}
   #endif
  #endif
- ra=clamp(pow(max(ra,0.),vec3(.72))*1.22,0.,1.35);float lit=max(uNight,.62*step(10.,vWP.x)*step(vWP.x,27.)*step(-24.6,vWP.z)*step(vWP.z,-13.9)*step(vWP.y,3.2))*uPower;
+ ra=clamp(pow(max(ra,0.),vec3(.72))*1.22,0.,1.35);float inH=step(-56.,vWP.x)*step(vWP.x,-20.)*step(-199.,vWP.z)*step(vWP.z,-184.)*step(vWP.y,6.5);float lit=max(max(uNight,inH*.40*(1.-uNight*.45)),.62*step(10.,vWP.x)*step(vWP.x,27.)*step(-24.6,vWP.z)*step(vWP.z,-13.9)*step(vWP.y,3.2))*uPower;
  ${lt?`
  float un2=wn.y*.5+.5;vec3 I=mix(uAmbG*1.25,uAmbS,un2*un2*.55+un2*.45)*ra*1.35+nb*lit*${ex.nk||'2.7'};
  #if NUM_DIR_LIGHTS>0
