@@ -18,7 +18,7 @@ export class Island{
  deckZ(z){const s=cl((z-Z0)/2.5,0,this.D.bz.length-1.001),i=s|0;return this.D.bz[i]*(1-s+i)+this.D.bz[i+1]*(s-i)}
  onBridge(x,z){return z>=Z0&&z<=Z0+this.D.BL&&Math.abs(x-CX)<=this.D.HW}
  // height under feet or wheels, or null when the point is not ours
- ground(x,z){const u=x-CX,v=z-CZ,D=this.D;if(z<Z0+D.BL&&Math.abs(u)<=D.HW)return this.deckZ(z)+(Math.abs(u)>4.72&&z>Z0+3?.10:0);if(z<960)return null;const C=8,k=Math.floor(u/C)*1000+Math.floor(v/C);let h=Math.max(-1.12,this.terr(u,v)),Z=null;
+ ground(x,z){const u=x-CX,v=z-CZ,D=this.D;if(x>94.6&&x<113.4&&z>1209.6&&z<1234.4)return 2.75;if(z<Z0+D.BL&&Math.abs(u)<=D.HW)return this.deckZ(z)+(Math.abs(u)>4.72&&z>Z0+3?.10:0);if(z<960)return null;const C=8,k=Math.floor(u/C)*1000+Math.floor(v/C);let h=Math.max(-1.12,this.terr(u,v)),Z=null;
   const R=this.rc.get(k);if(R){let bd=9,bz=0;for(const[a,b]of R){const ex=b[0]-a[0],ey=b[1]-a[1],t=cl(((u-a[0])*ex+(v-a[1])*ey)/(ex*ex+ey*ey),0,1),d=Math.hypot(u-a[0]-ex*t,v-a[1]-ey*t);if(d<bd){bd=d;bz=a[2]+(b[2]-a[2])*t}}const q=(B,m,o)=>{const d=Math.hypot(u-B[0],v-B[1]);return d<o&&d>m};const ring=Math.hypot(u-D.rb[0],v-D.rb[1])<D.rb[2]+4.6||q(D.bulbW,0,D.bulbW[2]+4.2)||q(D.bulbE,0,D.bulbE[2]+4.2);if(bd<4.2)h=bz+.035;else if(bd<6.5&&!ring)h=bz+.155;else if(ring)h+=.03}
   const L=this.zc.get(k);if(L)for(const i of L){const z_=D.zones[i];if(inP(z_[0],u,v))Z=z_[1]}
   for(const p of D.pools)if(u>p.bb[0]&&u<p.bb[2]&&v>p.bb[1]&&v<p.bb[3]&&inP(p.p,u,v)){if(p===D.pools[0]&&(inP(D.isle,u,v)||Math.abs(u)<1.1&&(v<-3||v>18)))break;let e=dP(p.p,u,v);if(p===D.pools[0])e=Math.min(e,dP(D.isle,u,v));return Math.max(p.b,D.zd-.42-e*.30)}
@@ -37,9 +37,11 @@ export class Island{
   const bw=chain('iB',[[-104,128],[-78,124],[-50,120],[-24,118],[0,120],[26,118],[52,120],[78,122]]);join(bw[0],this.k0,-118,120);const kb=N.filter(q=>q[0].startsWith('iP3_')).map(q=>q[0]);E.push([kb.at(-1),bw[4]]);
   const mq=chain('iQ',[[246,-100],[250,-86],[250,-64],[250,-44],[250,-22],[250,-2],[250,16],[250,32]]);[[-86,1],[-44,3],[-2,5],[34,7]].forEach(([v,k],i)=>{const K=chain('iK'+i,[[266,v],[290,v],[262+[62,72,68,48][i],v]]);E.push([K[0],mq[k]])});
   for(const s of[-1,1]){const K=chain('iW'+(s>0?'a':'b'),Array.from({length:40},(_,i)=>[s*5.85,-900+8+i*16.6]));if(s<0)this.kw=K}
-  // way down to the railway: two street stairs on the lawn, the ground opened there
-  {const o=[[163,-1228,1],[83,-1212,-1]],mi=CJ.P.findIndex(p=>p[0]=='ment');for(const[x,y,q]of[[157.6,-1229,0],[88.4,-1211,180]])CJ.B.push([mi,x,y,q,2.62,.5]);const clr=(x,y)=>!(Math.abs(x-160.4)<4.6&&Math.abs(y+1228)<2.8||Math.abs(x-85.6)<4.6&&Math.abs(y+1212)<2.8);CJ.trees=CJ.trees.filter(t=>clr(t[0],t[1]));D.palms=D.palms.filter(t=>clr(t[0],t[1]));CJ.B=CJ.B.filter(b=>b[0]<b0||clr(b[1],b[2]));
-   for(const[x0,y0,x1,y1]of[[157.6,-1229.15,163.2,-1228.98],[157.6,-1227.02,163.2,-1226.85],[157.4,-1229.1,157.7,-1226.9],[82.8,-1213.15,88.4,-1212.98],[82.8,-1211.02,88.4,-1210.85],[88.3,-1213.1,88.6,-1210.9]])CJ.cols.push([x0,y0,x1,y1,3.9])}
+  // way down to the railway: the station hall on the lawn and a small stair, the ground opened there
+  {const H=CJ.halls.find(h=>h[0]==8),L=[['hall8',H[1],H[2],H[3]],['ment',79,-1298.6,270]],R=[[94.2,-1235,114,-1209],[77.5,-1305.5,82.5,-1296.5]],out=(x,y)=>!R.some(r=>x>r[0]-1&&x<r[2]+1&&y>r[1]-1&&y<r[3]+1);
+   CJ.trees=CJ.trees.filter(t=>out(t[0],t[1]));D.palms=D.palms.filter(t=>out(t[0],t[1]));CJ.B=CJ.B.filter(b=>b[0]<b0||out(b[1],b[2]));CJ.cols=CJ.cols.filter(c=>c[1]>-1000||c[2]-c[0]>1.2||out((c[0]+c[2])/2,(c[1]+c[3])/2));
+   for(const[n,x,y,r]of L){CJ.B.push([CJ.P.findIndex(p=>p[0]==n),x,y,r,2.6,.5]);const c=Math.round(Math.cos(r*Math.PI/180)),s=Math.round(Math.sin(r*Math.PI/180)),T=(u,v)=>[x+c*u-s*v,y+s*u+c*v],[C,M]=CJ.hx[n];for(const q of C){const a=T(q[0],q[1]),b=T(q[2],q[3]);CJ.cols.push([Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),q[4]+2.6])}for(const l of M){const a=T(l[1],l[2]);CJ.lamps.push([l[0],a[0],a[1],l[3]+2.6])}}
+   this.hr=[95-.6,1209.4,113.6,1234.6]}
   CJ.isl={n:N,e:E};this.CJ=CJ}
  // ----------------------------------------------------------------
  async build(w){this.w=w;const sc=w.scene;this.img=new Image();this.img.onload=()=>this.ok=1;this.img.src=THREE.DefaultLoadingManager.resolveURL('t/imap.webp');this.terrain(sc);this.palms(sc);this.poolsM(sc);this.fountain(sc);this.signs(sc);this.roads(w.tr);
