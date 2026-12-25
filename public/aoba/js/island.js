@@ -26,7 +26,7 @@ export class Island{
  inPool(x,z){const u=x-CX,v=z-CZ;for(const p of this.D.pools)if(u>p.bb[0]&&u<p.bb[2]&&v>p.bb[1]&&v<p.bb[3]&&inP(p.p,u,v)&&!(p===this.D.pools[0]&&inP(this.D.isle,u,v)))return p;return null}
  // hand buildings, trees, lamps and colliders to the town before it is assembled
  merge(CJ,cityG,glb){const D=this.D,b0=CJ.P.length;const opt=n=>/bridge/.test(n)?{c:[332,0],near:190,far:2600,cap:1}:/_[te]\d|tpass|lobby/.test(n)?{near:240,far:2400,cap:20}:/cvilla|ovilla|shops|spa/.test(n)?{near:80,far:1300}:/yacht|chapel|heli|fount|gate/.test(n)?{c:[/chapel/.test(n)?0:0,/chapel/.test(n)?11:0],near:85,far:1300}:/isl_bar/.test(n)?{c:[0,0],near:420,far:1300}:/shrub|flower|hedge/.test(n)?{small:1,far:170,cap:500}:/lamp$/.test(n)?{small:1,far:260,cap:90}:{small:1,far:190,cap:180};
-  for(const p of D.P)CJ.P.push([...p,opt(p[0])]);for(const b of D.B)CJ.B.push([b[0]+b0,...b.slice(1)]);const i=CJ.cols.findIndex(c=>c[1]==-447.4&&c[2]==700);if(i>=0){const c=CJ.cols[i];CJ.cols.splice(i,1,[c[0],c[1],CX-D.HW-.35,c[3],c[4]],[CX+D.HW+.35,c[1],c[2],c[3],c[4]])}
+  for(const p of D.P)CJ.P.push([...p,opt(p[0])]);for(const b of D.B)CJ.B.push([b[0]+b0,...b.slice(1)]);const i=CJ.cols.findIndex(c=>c[1]==-447.4&&c[2]==1260);if(i>=0){const c=CJ.cols[i];CJ.cols.splice(i,1,[c[0],c[1],CX-D.HW-.35,c[3],c[4]],[CX+D.HW+.35,c[1],c[2],c[3],c[4]])}
   CJ.cols.push(...D.cols);CJ.trees.push(...D.trees);CJ.lamps.push(...D.lamps);cityG.add(...glb.children.slice());
   // footpaths for the guests: map metres
   const N=[],E=[],n=(k,u,v)=>{N.push([k,CX+u,-(CZ+v)]);return k},chain=(p,L,cl_)=>{const K=L.map((q,i)=>n(p+i,q[0],q[1]));for(let i=1;i<K.length;i++)E.push([K[i-1],K[i]]);if(cl_)E.push([K.at(-1),K[0]]);return K};
@@ -37,6 +37,9 @@ export class Island{
   const bw=chain('iB',[[-104,128],[-78,124],[-50,120],[-24,118],[0,120],[26,118],[52,120],[78,122]]);join(bw[0],this.k0,-118,120);const kb=N.filter(q=>q[0].startsWith('iP3_')).map(q=>q[0]);E.push([kb.at(-1),bw[4]]);
   const mq=chain('iQ',[[246,-100],[250,-86],[250,-64],[250,-44],[250,-22],[250,-2],[250,16],[250,32]]);[[-86,1],[-44,3],[-2,5],[34,7]].forEach(([v,k],i)=>{const K=chain('iK'+i,[[266,v],[290,v],[262+[62,72,68,48][i],v]]);E.push([K[0],mq[k]])});
   for(const s of[-1,1]){const K=chain('iW'+(s>0?'a':'b'),Array.from({length:40},(_,i)=>[s*5.85,-900+8+i*16.6]));if(s<0)this.kw=K}
+  // way down to the railway: two street stairs on the lawn, the ground opened there
+  {const o=[[163,-1228,1],[83,-1212,-1]],mi=CJ.P.findIndex(p=>p[0]=='ment');for(const[x,y,q]of[[157.6,-1229,0],[88.4,-1211,180]])CJ.B.push([mi,x,y,q,2.62,.5]);const clr=(x,y)=>!(Math.abs(x-160.4)<4.6&&Math.abs(y+1228)<2.8||Math.abs(x-85.6)<4.6&&Math.abs(y+1212)<2.8);CJ.trees=CJ.trees.filter(t=>clr(t[0],t[1]));D.palms=D.palms.filter(t=>clr(t[0],t[1]));CJ.B=CJ.B.filter(b=>b[0]<b0||clr(b[1],b[2]));
+   for(const[x0,y0,x1,y1]of[[157.6,-1229.15,163.2,-1228.98],[157.6,-1227.02,163.2,-1226.85],[157.4,-1229.1,157.7,-1226.9],[82.8,-1213.15,88.4,-1212.98],[82.8,-1211.02,88.4,-1210.85],[88.3,-1213.1,88.6,-1210.9]])CJ.cols.push([x0,y0,x1,y1,3.9])}
   CJ.isl={n:N,e:E};this.CJ=CJ}
  // ----------------------------------------------------------------
  async build(w){this.w=w;const sc=w.scene;this.img=new Image();this.img.onload=()=>this.ok=1;this.img.src=THREE.DefaultLoadingManager.resolveURL('t/imap.webp');this.terrain(sc);this.palms(sc);this.poolsM(sc);this.fountain(sc);this.signs(sc);this.roads(w.tr);

@@ -62,7 +62,7 @@ const UI=[
  ['畫面亮度','bright','rng',[.6,1.8,.05,pc],0,''],['視野角度','fov','rng',[45,90,1,v=>v+'°'],0,''],
  ['#','鏡頭',0,'game'],['視角靈敏度','sens','rng',[.2,3,.05,v=>v.toFixed(2)],0,''],['上下反轉','inv','chk',0,0,''],['鏡頭晃動','shake','rng',[0,1,.1,pc],0,''],
  ['#','畫面資訊',0,'game'],['底部操作提示','tips','chk',0,0,''],['顯示 FPS','fps','chk',0,0,''],
- ['#','遊戲',0,'game'],['地鐵收車資','fare','chk',0,0,''],
+ ['#','遊戲',0,'game'],['鐵路收車資','fare','chk',0,0,''],
  ['#','音量',0,'snd'],['主音量','vol','rng',[0,1,.05,pc],0,''],['引擎','vEng','rng',[0,1,.05,pc],0,''],['環境、天氣、車流','vAmb','rng',[0,1,.05,pc],0,''],['喇叭與音效','vSfx','rng',[0,1,.05,pc],0,'']];
 const NUM=new Set(['ao','ssr','fsrm','target','cap','lights','refl','tex','aniso','shq','shev']);
 const LIVE=new Set(['vol','vEng','vAmb','vSfx','tips','bright','fov','sens','sharp','aoK','blK','shake','dynmin','target']);
