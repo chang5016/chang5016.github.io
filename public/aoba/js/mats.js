@@ -4,7 +4,7 @@ export const Q={shade:'full'};
 const LFB=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=smoothstep(.01,.14,dot(normalize(vNormal),directLight.direction)*(gl_FrontFacing?1.:-1.));');
 // a single broken pixel must never reach the reflections or the picture
 THREE.ShaderChunk.opaque_fragment+='\n{vec3 q=gl_FragColor.rgb;gl_FragColor.rgb=vec3(q.r>=0.&&q.r<200.?q.r:q.r>=200.?200.:0.,q.g>=0.&&q.g<200.?q.g:q.g>=200.?200.:0.,q.b>=0.&&q.b<200.?q.b:q.b>=200.?200.:0.);}\n';
-export const G={uCube:{value:null},uAmbS:{value:new THREE.Color()},uAmbG:{value:new THREE.Color()},uHP:{value:new THREE.Vector4()},uHD:{value:new THREE.Vector3(1,0,0)},uTime:{value:0},uWet:{value:0},uRain:{value:0},uNight:{value:0},uPower:{value:1},uWind:{value:.35},uQuake:{value:0},uNoise:{value:null},uRefl:{value:null},uReflOn:{value:0},uPrA:{value:null},uPrB:{value:null},uLMB:{value:null},tRm:{value:null},uCA:{value:null},uCB:{value:null},uRM:{value:new THREE.Matrix4()},uRes:{value:new THREE.Vector2(1,1)}};
+export const G={uCube:{value:null},uAmbS:{value:new THREE.Color()},uAmbG:{value:new THREE.Color()},uHA:{value:Array.from({length:8},()=>new THREE.Vector4())},uHB:{value:Array.from({length:8},()=>new THREE.Vector4())},uHC:{value:Array.from({length:8},()=>new THREE.Vector4())},uTime:{value:0},uWet:{value:0},uRain:{value:0},uNight:{value:0},uPower:{value:1},uWind:{value:.35},uQuake:{value:0},uNoise:{value:null},uRefl:{value:null},uReflOn:{value:0},uPrA:{value:null},uPrB:{value:null},uLMB:{value:null},tRm:{value:null},uCA:{value:null},uCB:{value:null},uRM:{value:new THREE.Matrix4()},uRes:{value:new THREE.Vector2(1,1)}};
 const TL=new THREE.TextureLoader();let aniso=8;const F=false;export const TX=[];let texMax=4096;
 const fit=t=>{const src=t.userData.src||(t.userData.src=t.image);if(!src||!src.width)return;const m=Math.max(src.width,src.height),k=Math.min(1,(t.userData.big?texMax*2:texMax)/m),w=Math.round(src.width*k);if((t.image.width|0)==w)return;t.dispose();if(k==1)t.image=src;else{const c=document.createElement('canvas');c.width=w;c.height=Math.round(src.height*k);const x=c.getContext('2d',{alpha:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);t.image=c}t.needsUpdate=true};
 export function texQuality(max,an){texMax=max;aniso=an;for(const t of TX){if(t.anisotropy!=an&&!t.userData.keep){t.anisotropy=an;t.needsUpdate=true}if(!t.userData.keep)fit(t)}}
@@ -50,13 +50,13 @@ const GI=(ex,lt)=>`${lt?'{':`#include <lights_fragment_maps>
   #endif
   I+=directionalLights[0].color*nl*.3183;
  #endif
- if(uHP.w>0.){vec3 hv=vWP-uHP.xyz;float hl=length(hv);hv/=hl;I+=vec3(1.,.95,.86)*uHP.w*smoothstep(.86,.985,dot(hv,uHD))*(.25+.75*max(dot(wn,-hv),0.))/(1.+hl*hl*.012)*smoothstep(42.,20.,hl);}
+ I+=carLight(vWP,wn);
  reflectedLight.indirectDiffuse+=diffuseColor.rgb*(1.-metalnessFactor)*I;
  if(roughnessFactor<.55||metalnessFactor>.1){vec3 V=normalize(vViewPosition);float f5=pow(1.-clamp(dot(V,normal),0.,1.),5.);vec3 F0=mix(vec3(.04),diffuseColor.rgb,metalnessFactor);vec3 rr=(vec4(reflect(-V,normal),0.)*viewMatrix).xyz;float gl=1.-smoothstep(.1,.55,roughnessFactor)*(1.-metalnessFactor);vec3 ev=textureLod(uCube,rr,roughnessFactor*7.).rgb;reflectedLight.indirectSpecular+=ev*(F0+(1.-F0)*f5*gl)*max(gl,metalnessFactor)*clamp(ra.g*1.3,.15,1.);}
  }`:`#if defined(USE_ENVMAP) && defined(STANDARD)
   iblIrradiance*=ra*1.12;{float u3=wn.y*.5+.5;iblIrradiance+=mix(uAmbG*1.25,uAmbS,u3*u3*.55+u3*.45)*ra*3.1416*.62*(1.-.55*uNight);}float so=dot(ra,vec3(.333));radiance*=clamp(mix(so*so,1.,${ex.spec||'.12'}),0.,1.);
  #endif
- irradiance+=nb*PI*lit*${ex.nk||'2.7'};}
+ irradiance+=carLight(vWP,wn)*PI+nb*PI*lit*${ex.nk||'2.7'};}
  #endif`}`;
 // furnished rooms behind the glass: ray against the room box, looked up in a rendered atlas (4 columns, 512x408 cells)
 export const ROOM=`uniform sampler2D tRm;
@@ -73,6 +73,19 @@ export function lite(s,glass){let f=s.fragmentShader;const cut=n=>f=f.replace(`#
  f=f.replace(/#ifdef USE_SHEEN\s[^]*?#endif/g,m=>m.includes('outgoingLight')?'':m).replace(/#ifdef USE_CLEARCOAT\s[^]*?#endif/g,m=>m.includes('outgoingLight')?'':m);s.fragmentShader=f}
 export const isLite=()=>Q.shade=='lite';
 // kind: 'ground' | 'wall' | 'prop'
+// Vehicle lamps, worked out per pixel for every surface they reach: a dipped beam with its flat cut-off (raised toward the kerb), two lamps side by side,
+// a wide weak spill close to the car, and the shadow of the car in front. Main beam lifts the hot spot. Tail lamps spread red light backwards.
+export const BEAM=`float beamP(float ax,float ay,float hi){float k=clamp(-ax-.015,0.,.16)*.27,lo=-.012+k*(1.-hi);float cut=1.-smoothstep(lo-.030,lo+.006,ay);
+  float hot=exp(-ax*ax*30.)*exp(-pow((ay+.035)/.045,2.)),mid=exp(-ax*ax*5.2)*exp(-pow((ay+.09)/.13,2.)),wide=exp(-ax*ax*1.5)*smoothstep(-1.15,-.12,ay);
+  float low=(hot*1.0+mid*.52+wide*.27)*cut;float up=exp(-ax*ax*13.)*exp(-pow((ay-.012)/.10,2.))*1.9+exp(-ax*ax*3.5)*exp(-pow((ay-.05)/.20,2.))*.32;return low+up*hi;}
+ float beamAt(vec3 q,float hw,float hi){float a=0.;for(int s=0;s<2;s++){float x=q.x+(s==0?hw:-hw);a+=beamP(x/q.z,q.y/q.z,hi);}return a*.5;}`;
+const CARL=n=>`uniform vec4 uHA[8],uHB[8],uHC[8];${BEAM}
+ vec3 carLight(vec3 wp,vec3 n){vec3 L=vec3(0.);for(int i=0;i<${n};i++){vec4 A=uHA[i];if(A.w<=0.)break;vec3 v=wp-A.xyz;float d2=dot(v,v);if(d2>8100.)continue;vec4 B=uHB[i],C=uHC[i];vec3 f=B.xyz,r=normalize(vec3(-f.z,0.,f.x));vec3 u=cross(r,f);vec3 q=vec3(dot(v,r),dot(v,u),dot(v,f));if(q.z<.04)continue;float d=sqrt(d2),nl=max(0.,-dot(n,v)/d);
+  if(B.w<0.){float hw=-B.w;vec2 e=vec2(q.x-hw,q.x+hw);vec2 g=1./(e*e+q.y*q.y+q.z*q.z+.22);L+=vec3(1.,.035,.018)*A.w*(g.x+g.y)*(.18+.82*nl)*smoothstep(0.,.55,q.z)*(q.z/d)*smoothstep(11.,3.,d);continue;}
+  float hw=floor(B.w)*.01,hi=fract(B.w)*2.;float e=beamAt(q,hw,hi);
+  e*=(.30+.42*min(1.,nl*2.4))*smoothstep(0.,.02,nl+.012)/(1.+d*d*mix(.0105,.0072,min(1.,hi)))*smoothstep(90.,45.,d);
+  if(C.x>0.&&q.z>C.x){float k=C.x/q.z;float px=q.x*k-C.y,py=A.y+(wp.y-A.y)*k;float sh=smoothstep(C.z+.22,C.z-.12,abs(px))*smoothstep(C.w+.12,C.w-.10,py)*smoothstep(.0,1.2,q.z-C.x);e*=1.-.93*sh;}
+  L+=mix(vec3(1.,.965,.89),vec3(.93,.975,1.),hi>-1.?.35:0.)*e*A.w;}return L;}`;
 export function patch(m,kind,extra={}){
  m.onBeforeCompile=s=>{const lt=isLite();if(lt)lite(s);
   Object.assign(s.uniforms,G,extra.uniforms||{});
@@ -87,7 +100,7 @@ export function patch(m,kind,extra={}){
    #endif
    vWP=(modelMatrix*w4).xyz;vWN=normalize(mat3(modelMatrix)*n3);}`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-   varying vec3 vWP;varying vec3 vWN;uniform samplerCube uCube;uniform vec3 uAmbS,uAmbG,uHD;uniform vec4 uHP;uniform float uTime,uWet,uRain,uNight,uPower,uReflOn;uniform sampler2D uNoise,uRefl,uPrA,uPrB,uLMB,uCA,uCB;uniform vec2 uRes;uniform mat4 uRM;float gPud=0.,gWet=0.;
+   varying vec3 vWP;varying vec3 vWN;uniform samplerCube uCube;uniform vec3 uAmbS,uAmbG;uniform float uTime,uWet,uRain,uNight,uPower,uReflOn;uniform sampler2D uNoise,uRefl,uPrA,uPrB,uLMB,uCA,uCB;uniform vec2 uRes;uniform mat4 uRM;float gPud=0.,gWet=0.;${CARL(lt?4:8)}
    vec3 rip(vec2 p,float t){vec3 r=vec3(0.);for(int i=0;i<3;i++){vec2 q=p*(1.6+float(i)*.7)+float(i)*vec2(3.7,1.9);vec2 c=floor(q),f=fract(q)-.5;vec4 h=fract(sin(vec4(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),dot(c,vec2(419.2,371.9)),dot(c,vec2(77.7,45.3))))*43758.5453);float a=fract(t*1.1+h.z);vec2 d=f-(h.xy-.5)*.5;float l=length(d);float w=sin((l-a*.42)*60.)*smoothstep(.09,.0,abs(l-a*.42))*(1.-a)*step(.35,h.w);r.xy+=d/(l+1e-3)*w;}return r;}${extra.fhead||''}`).replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>'+(lt?LSH:''))
   .replace('#include <color_fragment>',`${(extra.color||(kind=='wall'?'diffuseColor.rgb*=pow(vColor.rgb,vec3(1.6))*.86;':'#include <color_fragment>')).replace('#include <color_fragment>',COLF)}
    {vec3 nz=texture2D(uNoise,vWP.xz*.021+vWP.y*.013).rgb;vec3 nf=${lt?'nz.grb':'texture2D(uNoise,(abs(vWN.y)>.6?vWP.xz:vec2(vWP.x+vWP.z,vWP.y))*.17).rgb'};
