@@ -10,9 +10,11 @@ export class Roof{
   if(m){let k='';try{k=m.customProgramCacheKey()}catch(q){}if(k.length>60)k='';bad=/ub1|^cgl|^gt|plm|cst.*w/.test(k)||/leaf|bark|card/i.test(m.name||'')||w.trMats.has(m)||(m.isShaderMaterial&&m.transparent)||m.colorWrite===false}else o.traverse(q=>{if(q.isSkinnedMesh)bad=true});this.keep.set(o,bad);return bad}
  draw(c){const w=this.w,r=w.r,sc=w.scene;if(!w.trMats){w.trMats=new Set();for(const T of w.city.trees)for(const k of['l0','w0','l1'])w.trMats.add(T[k].m.material)}
   const na=w.nearAll;w.nearAll=36;w.city.update(0,true);w.isl?.update?.(0,0);const hid=[];for(const o of sc.children)if(o.visible&&this.skip(o)){o.visible=false;hid.push(o)}
+  // glass roofs keep the rain out too: a stand-in that is only drawn here
+  if(!this.gls){this.gls=new THREE.Mesh(new THREE.BoxGeometry(68,.4,42),this.mat);this.gls.position.set(1140,14.2,45);this.gls.updateMatrixWorld();sc.add(this.gls)}this.gls.visible=true;
   this.cam.position.set(c.x,190,c.z);this.cam.lookAt(c.x,0,c.z);this.cam.updateMatrixWorld();const t=r.getRenderTarget(),a=r.autoClear,sn=r.shadowMap.needsUpdate,sa=r.shadowMap.autoUpdate,cc=r.getClearColor(new THREE.Color()),ca=r.getClearAlpha();r.shadowMap.needsUpdate=r.shadowMap.autoUpdate=false;r.autoClear=true;r.setClearColor(0,0);sc.overrideMaterial=this.mat;r.setRenderTarget(this.rt);r.render(sc,this.cam);sc.overrideMaterial=null;
   const x0=(N-R)/2,b=new Uint16Array(R*R*4),q={x:c.x,z:c.z,b,ok:0};r.readRenderTargetPixelsAsync(this.rt,x0,x0,R,R,b).then(()=>{q.ok=1;this.buf=q}).catch(()=>{});
-  r.setRenderTarget(t);r.autoClear=a;r.setClearColor(cc,ca);r.shadowMap.needsUpdate=sn;r.shadowMap.autoUpdate=sa;for(const o of hid)o.visible=true;w.nearAll=na;w.city.update(0,true);this.U.rC.value.set(c.x,c.z,S)}
+  r.setRenderTarget(t);r.autoClear=a;r.setClearColor(cc,ca);r.shadowMap.needsUpdate=sn;r.shadowMap.autoUpdate=sa;this.gls.visible=false;for(const o of hid)o.visible=true;w.nearAll=na;w.city.update(0,true);this.U.rC.value.set(c.x,c.z,S)}
  // height of the highest surface over a point, or null when it is not known
  at(x,z){const q=this.buf;if(!q)return null;const i=Math.floor((x-q.x)/S*N+R/2),j=Math.floor((q.z-z)/S*N+R/2);if(i<0||j<0||i>=R||j>=R)return null;const v=THREE.DataUtils.fromHalfFloat(q.b[(j*R+i)*4]);return v?v-50:-50}
  over(x,y,z){const h=this.at(x,z);return h===null?null:h>y+1.7}

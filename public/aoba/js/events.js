@@ -28,7 +28,7 @@ export class Events{
  update(dt,now){const w=this.w,env=w.env;
   // below ground you neither see nor hear the street, only the big shakes
   const under=w.pl.y<-1.2;if(under){this.next=Math.max(this.next,3);this.wxT=Math.max(this.wxT||0,2)}
-  this.next-=dt;if(this.next<0){this.next=R(70,160);const L=['train','train','train','ambulance','crows','wind'];if(env.night>.6&&Math.random()<.35)L.push('blackout');this.fire(pick(L.filter(k=>k!=this.last)))}
+  this.next-=dt;if(this.next<0){this.next=R(70,160);const L=['ambulance','crows','wind'];if(env.night>.6&&Math.random()<.35)L.push('blackout');this.fire(pick(L.filter(k=>k!=this.last)))}
   if(this.auto){this.wxT-=dt;if(this.wxT<0){this.wxT=R(90,190);env.weather=pick({clear:['cloudy','cloudy','rain'],cloudy:['clear','clear','rain'],rain:['cloudy','clear','storm'],storm:['rain','cloudy']}[env.weather]);if(env.weather=='rain')w.toast('雨','按 U 撐傘',2600)}}
   
   if(this.q>0){this.q-=dt;const e=9-this.q;G.uQuake.value=Math.min(1,e/1.8)*Math.min(1,this.q/3.5);if(this.q<=0){G.uQuake.value=0;w.toast('揺れが収まりました','搖晃停止了')}}
