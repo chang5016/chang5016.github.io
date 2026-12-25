@@ -13,7 +13,7 @@ export const PRE={
  ultra:mk({mir:1,up:'fsr',upq:.77,ssr:1,rtc:1,sharp:.5,shade:'full',shadow:'live',shq:4096,shd:64,refl:.5,ao:1,bloom:1,tex:2048,aniso:16,dist:1.3,lod:1.5,carf:10,cars:28,peds:26,prop:1.5,rainq:1,lights:2,dpr:2}),
  max:mk({mir:1,up:'off',upq:1,sharp:.45,ssr:2,rtc:1,shade:'full',shadow:'live',shq:8192,shd:90,refl:.75,ao:2,bloom:1,tex:2048,aniso:16,dist:1.5,lod:2,carf:20,cars:32,peds:28,prop:2,rainq:1,lights:2,dpr:3})};
 // the game never changes picture quality by itself: dyn stays off until the player turns it on
-const FREE={dyn:0,dynmin:.7,target:60,cap:0,bright:1,fov:58,sens:1,shake:1,fps:1,vol:.8,vEng:.85,vAmb:.8,vSfx:.85,tips:1,inv:0,fare:1};
+const FREE={dyn:0,dynmin:.7,target:60,cap:0,bright:1,fov:58,sens:1,shake:1,fps:1,vol:.8,vEng:.85,vAmb:.8,vSfx:.85,tips:1,inv:0,fare:1,north:0,nturn:1,nroad:1,nbeep:1};
 export const S={preset:'high',...PRE.high,...FREE};
 export const NAME={potato:'極省',low:'低',mid:'中',high:'高',ultra:'極高',max:'最高',custom:'自訂'};
 const ORD=['potato','low','mid','high','ultra','max'];
@@ -62,9 +62,10 @@ const UI=[
  ['畫面亮度','bright','rng',[.6,1.8,.05,pc],0,''],['視野角度','fov','rng',[45,90,1,v=>v+'°'],0,''],
  ['#','鏡頭',0,'game'],['視角靈敏度','sens','rng',[.2,3,.05,v=>v.toFixed(2)],0,''],['上下反轉','inv','chk',0,0,''],['鏡頭晃動','shake','rng',[0,1,.1,pc],0,''],
  ['#','畫面資訊',0,'game'],['底部操作提示','tips','chk',0,0,''],['顯示 FPS','fps','chk',0,0,''],
+ ['#','地圖與導航',0,'game'],['小地圖方向','north','sel',[[0,'跟著視角轉'],[1,'北方固定朝上']],0,''],['轉彎提示','nturn','chk',0,0,''],['路面導航箭頭','nroad','sel',[[0,'關閉'],[1,'只在轉彎前'],[2,'全程']],0,''],['轉彎提示音','nbeep','chk',0,0,''],
  ['#','遊戲',0,'game'],['鐵路收車資','fare','chk',0,0,''],
  ['#','音量',0,'snd'],['主音量','vol','rng',[0,1,.05,pc],0,''],['引擎','vEng','rng',[0,1,.05,pc],0,''],['環境、天氣、車流','vAmb','rng',[0,1,.05,pc],0,''],['喇叭與音效','vSfx','rng',[0,1,.05,pc],0,'']];
-const NUM=new Set(['ao','ssr','fsrm','target','cap','lights','refl','tex','aniso','shq','shev']);
+const NUM=new Set(['north','nroad','ao','ssr','fsrm','target','cap','lights','refl','tex','aniso','shq','shev']);
 const LIVE=new Set(['vol','vEng','vAmb','vSfx','tips','bright','fov','sens','sharp','aoK','blK','shake','dynmin','target']);
 // options that have no effect right now, with the reason
 const LOCK={upq:()=>S.up=='off'&&'FSR 關閉時固定 100%',fsrm:()=>S.up=='off'&&'選 FSR 時才有作用',ssr:()=>S.shade=='lite'&&'著色設為標準以上才有作用',rtc:()=>S.shade=='lite'&&'著色設為標準以上才有作用',shq:()=>S.shadow=='off'&&'陰影已關閉',shd:()=>S.shadow!='live'&&'即時陰影才需要',shev:()=>S.shadow!='live'&&'即時陰影才需要',lights:()=>S.shade=='lite'&&'著色設為標準以上才有作用',refl:()=>S.shade=='lite'&&'著色設為標準以上才有作用',aoK:()=>!S.ao&&'環境遮蔽已關閉',blK:()=>!S.bloom&&'泛光已關閉',target:()=>!S.dyn&&'自動調整解析度開啟時才用到',dynmin:()=>!S.dyn&&'自動調整解析度開啟時才用到'};
@@ -112,5 +113,5 @@ export class Settings{
   if(ch('tex','aniso')){texQuality(S.tex,Math.min(S.aniso,w.r.capabilities.getMaxAnisotropy()));const n=Math.min(1024,S.tex);if(buildArrays.S&&buildArrays.S!=n)buildArrays(n)}
   if(ch('shade','shadow','shq','shd','shev','lights','refl','ao','ssr','rtc','bloom','up','upq','aa','res','dpr','rainq','dyn','dynmin')){env.dyn_=1;env.set(S)}env.S=S;{const p=env.post;p.sharp=S.sharp;p.aoK=S.aoK;p.blK=S.blK}
   if(ch('dist','lod','prop','cars','peds','carf')){w.city.qk=S.lod;w.city.dk=S.dist;w.propK=S.prop;w.tr.max=S.cars;w.tr.near_=26*S.lod;w.tr.full_=S.carf;w.tr.far_=150*S.dist;w.crowd(S.peds);const far=w.tr.cars.filter(c=>c.ai&&!c.keep).sort((a,b)=>Math.hypot(b.x-w.pl.x,b.z-w.pl.z)-Math.hypot(a.x-w.pl.x,a.z-w.pl.z));far.slice(0,Math.max(0,far.length-S.cars)).forEach(c=>c.dead=1);if(w.ready&&!w.ug)w.city.update(0,true)}
-  w.fov=S.fov;w.sens=S.sens*(1);w.inv=S.inv;w.shakeK=S.shake;w.au.setVol(S.vol,S.vEng,S.vAmb,S.vSfx);w.tips=S.tips;$('fps').hidden=!S.fps;w.blobOff=!S.blob;for(const m of w.dress||[])m.visible=S.shade!='lite';this.last={...S};this.sync()}
+  w.fov=S.fov;w.sens=S.sens*(1);w.inv=S.inv;w.shakeK=S.shake;w.au.setVol(S.vol,S.vEng,S.vAmb,S.vSfx);w.tips=S.tips;w.navS={north:S.north,turn:S.nturn,road:S.nroad,beep:S.nbeep};$('fps').hidden=!S.fps;w.blobOff=!S.blob;for(const m of w.dress||[])m.visible=S.shade!='lite';this.last={...S};this.sync()}
 }
