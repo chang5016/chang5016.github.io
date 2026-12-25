@@ -33,7 +33,7 @@ const GI=(ex,lt)=>`${lt?'{':`#include <lights_fragment_maps>
  #ifdef USE_LIGHTMAP
   vec3 a=texture2D(lightMap,vLightMapUv).rgb;ra=a*a*1.25/un;vec3 b=texture2D(uLMB,vLightMapUv).rgb;nb=b*b*4.;
  #else
-  vec2 pu=vec2(vWP.x/220.+.5,vWP.z/180.+.5);float inb=step(abs(pu.x-.5),.47)*step(abs(pu.y-.5),.46);vec3 b=texture2D(uPrB,pu).rgb;vec2 cu=vec2(vWP.x/1536.+.5,vWP.z/1024.+.5)+gN2.xz*vec2(2.2/1536.,2.2/1024.);vec3 cb=texture2D(uCB,cu).rgb;b=mix(cb,b,inb);nb=b*b*4.*(.42+.58*max(wn.y,0.))*mix(1.,.22,smoothstep(2.5,9.,vWP.y));float cs=texture2D(uCA,cu).r;cs=.30+.70*cs*cs;cs=mix(cs,1.,smoothstep(3.,22.,vWP.y));
+  vec2 pu=vec2(vWP.x/220.+.5,vWP.z/180.+.5);float inb=step(abs(pu.x-.5),.47)*step(abs(pu.y-.5),.46);vec3 b=texture2D(uPrB,pu).rgb;vec2 cu=vec2(vWP.x/1536.+.5,vWP.z/1024.+.5)+gN2.xz*vec2(2.2/1536.,2.2/1024.);float hy=vWP.y;float isl=step(449.,vWP.z);vec2 cq=vec2(cu.x,cu.y*(1024./1666.));if(isl>.5){vec2 q=vWP.xz+gN2.xz*2.2;bool st=q.y<1072.&&abs(q.x-200.)<19.;cq=(st?vec2(q.x+630.,q.y-430.):vec2(clamp(q.x+200.,1.,800.),max(q.y-1050.,1.)))/vec2(1536.,1666.)+vec2(0.,1024./1666.);if(!st&&q.y<1051.)cq.x=.9;hy=st?(vWP.y<.4?40.:0.):max(0.,vWP.y-2.6)*(vWP.x>330.&&vWP.z>1380.?.25:1.);}vec3 cb=texture2D(uCB,cq).rgb;b=mix(cb,b,inb);nb=b*b*4.*(.42+.58*max(wn.y,0.))*mix(1.,.22,smoothstep(2.5,9.,hy));float cs=mix(texture2D(uCA,cu).r,1.,isl);cs=.30+.70*cs*cs;cs=mix(cs,1.,smoothstep(3.,22.,vWP.y));
   #ifdef USE_COLOR_ALPHA
    ra=vec3(vColor.a)*mix(cs,1.,inb);
   #else
