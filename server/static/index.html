@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>模型屋</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7cc4ea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="模型屋">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="house" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+<div id="wave" aria-hidden="true"></div>
+
+<header>
+  <p id="link" role="status"></p>
+  <div class="right">
+    <button type="button" id="climate" aria-haspopup="dialog"><svg class="hut" viewBox="0 0 24 24"><path d="M4 11.500 12 5l8 6.500V20H4z"/><path d="M10 20v-5h4v5"/></svg><span id="room"></span><b id="acNow"></b></button>
+    <button type="button" id="autoBtn" class="icon" aria-label="自動化" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 16a5.700 5.700 0 0 1 0-8m8 0a5.700 5.700 0 0 1 0 8M5 19a9.900 9.900 0 0 1 0-14m14 0a9.900 9.900 0 0 1 0 14"/></svg></button>
+  </div>
+</header>
+
+<main id="stations" tabindex="-1">
+  <section id="st-modes" aria-label="情境">
+    <div class="rail" id="modes"></div>
+    <div class="deck">
+      <div class="pips" id="pips"></div>
+      <div class="actions">
+        <button id="go" type="button"><span></span></button>
+        <button id="tune" type="button" class="round" aria-label="調整這個情境"><svg viewBox="0 0 24 24"><path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.5" cy="8" r="2.5"/><circle cx="8.5" cy="16" r="2.5"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section class="area" data-area="f1" aria-label="一樓"></section>
+  <section class="area" data-area="f2" aria-label="二樓"></section>
+  <section class="area" data-area="garage" aria-label="車庫"></section>
+</main>
+
+<template id="areaTpl">
+  <div class="spots"></div>
+  <div class="deck floor"><h2></h2><button type="button" class="round big all"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M7.5 6.3a7.5 7.5 0 1 0 9 0"/></svg></button></div>
+  <div class="deck zone">
+    <div class="title"><button type="button" class="round back" aria-label="返回整層"><svg viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></svg></button><h2></h2><button type="button" class="round tvBtn" aria-label="電視遙控器" hidden><svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="12.500" rx="2"/><path d="M8.500 20.500h7"/></svg></button></div>
+    <div class="swatches" role="group" aria-label="常用顏色"></div>
+    <div class="lamp"><button type="button" class="round big power" aria-label="電燈開關"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M7.5 6.3a7.5 7.5 0 1 0 9 0"/></svg></button><div class="dim"></div><button type="button" class="round big more" aria-label="詳細調整"><svg viewBox="0 0 24 24"><path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.5" cy="8" r="2.5"/><circle cx="8.5" cy="16" r="2.5"/></svg></button></div>
+  </div>
+</template>
+
+<nav id="dock" aria-label="主選單">
+  <button type="button" class="scene"><svg viewBox="0 0 24 24"><circle cx="8.700" cy="14.800" r="3.200"/><path d="M8.700 20.700v.8M2.800 14.800H2M4.500 10.600l-.5-.5M4.500 19l-.5.5M12.900 19l.5.5"/><path d="M14.200 3.200a4.700 4.700 0 0 0 6.500 6.300 5.300 5.300 0 1 1-6.500-6.300z"/></svg><span>情境</span></button>
+  <div class="floors"><button type="button">一樓</button><button type="button">二樓</button><button type="button">車庫</button></div>
+</nav>
+
+<dialog id="ac" class="sheet clear" aria-label="空調">
+  <div class="grab"><span></span></div>
+  <div class="temp"><button type="button" class="round" id="acDown" aria-label="降低溫度"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><p aria-hidden="true"><b id="acTemp"></b><i>°</i></p><button type="button" class="round" id="acUp" aria-label="提高溫度"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
+  <div class="ruler" id="ruler" tabindex="0" role="slider" aria-label="設定溫度" aria-valuemin="16" aria-valuemax="30"></div>
+  <div class="seg" id="acMode" role="group" aria-label="空調模式"></div>
+  <div class="lamp"><button id="acPower" type="button" class="round big" aria-label="空調開關"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M7.5 6.3a7.5 7.5 0 1 0 9 0"/></svg></button><div id="fan"></div></div>
+</dialog>
+
+<dialog id="tv" class="sheet clear" aria-label="電視遙控器">
+  <div class="grab"><span></span></div>
+  <div class="head"><h2>電視</h2><span id="tvInfo" role="status"></span><button type="button" id="tvPower" class="round" aria-label="電視開關"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M7.5 6.3a7.5 7.5 0 1 0 9 0"/></svg></button></div>
+  <div id="tvPic"></div>
+  <div class="seg" id="tvApps" role="group" aria-label="App"></div>
+  <form id="tvFind"><input id="tvQ" type="search" enterkeyhint="search" autocomplete="off" maxlength="300" placeholder="搜尋或貼上影片網址" aria-label="搜尋 YouTube"><button class="round" aria-label="搜尋"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/></svg></button></form>
+  <textarea id="tvNote" rows="2" maxlength="300" placeholder="寫下便條" aria-label="便條"></textarea>
+  <label id="tvCity"><select aria-label="城市"></select><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></label>
+  <div class="remote">
+    <div><button type="button" class="round" data-k="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></svg></button><button type="button" class="round" id="tvAlt"></button></div>
+    <div id="pad" role="group" aria-label="方向鍵">
+      <button type="button" data-k="up" aria-label="上"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button type="button" data-k="left" aria-label="左"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button type="button" data-k="ok" aria-label="確定"></button><button type="button" data-k="right" aria-label="右"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" data-k="down" aria-label="下"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <div><button type="button" class="round" data-k="vol+" aria-label="大聲"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 12h6M18.500 9v6"/></svg></button><button type="button" class="round" data-k="vol-" aria-label="小聲"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 12h6"/></svg></button></div>
+  </div>
+</dialog>
+
+<dialog id="how" class="sheet" aria-labelledby="howName">
+  <div class="app"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2 id="howName">安裝模型屋</h2></div>
+  <ol id="howSteps"></ol>
+  <button type="button" id="howGo">知道了</button>
+</dialog>
+
+<dialog id="sheet" class="sheet" aria-labelledby="sheetName">
+  <div class="grab"><span></span></div>
+  <div class="head"><h2 id="sheetName"></h2><button type="button" id="reset">還原預設</button><button type="button" id="close" class="round" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <div id="sheetBody"></div>
+</dialog>
+
+<div id="toast" role="alert"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

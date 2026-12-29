@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>模型屋電視</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>body{margin:0;height:100svh;background:#000;display:grid;place-items:center;overflow:hidden}img{width:100vw;height:100svh;object-fit:contain}</style>
+</head>
+<body>
+<img id="tv" alt="電視畫面">
+<script type="module">
+import { watch } from "./tvframes.js";
+watch(url => (document.getElementById("tv").src = url), () => !document.hidden);
+</script>
+</body>
+</html>

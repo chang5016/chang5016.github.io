@@ -1,0 +1,7 @@
+settings.json
+node_ip.txt
+.venv/
+__pycache__/
+tv_profile/
+tv.json
+tv_ip.txt

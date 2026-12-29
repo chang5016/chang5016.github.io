@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>模型屋電視</title>
+<meta name="viewport" content="width=640">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+/* 為 2.8 吋 320×240 設計：這裡是兩倍大小 640×480，最小的字 26px，最細的線 2px（＝螢幕上 1 個像素） */
+@font-face{font-family:"Exo 2";src:url(exo2.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{width:640px;height:480px;overflow:hidden;background:#000}
+body{font:500 30px/1.25 "Exo 2","Microsoft JhengHei UI","Microsoft JhengHei","PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif;color:var(--ink);--bg:#0a1c54;--ink:#fff;--acc:#8fd3ff;--dim:#22367a;position:relative}
+.app{position:absolute;inset:0;background:var(--bg);visibility:hidden;opacity:0;transform:translateY(26px);transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.25,1),visibility 0s .2s}
+.app.on{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+#off{position:absolute;inset:0;background:#000;z-index:9;display:none}
+body.off #off{display:block}
+svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+[hidden]{display:none!important}
+
+#clock{position:absolute;left:36px;top:8px;font-size:190px;line-height:.86;font-weight:300;letter-spacing:.02em;padding-top:12px}
+#date{position:absolute;left:42px;top:208px;font-size:34px}
+#mini{position:absolute;right:42px;top:200px;display:flex;align-items:center;gap:14px;font-size:42px;line-height:1.1;color:var(--acc)}
+#mini svg{width:50px;height:50px}
+#tiles{position:absolute;inset:auto 40px 30px;height:152px;display:flex;gap:30px}
+.tile{flex:1;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:33px;line-height:1;font-weight:700;transition:transform .24s cubic-bezier(.3,1.4,.5,1),box-shadow .16s}
+.tile svg{width:70px;height:70px}
+.tile:nth-child(1){background:#fff;color:#101418}
+.tile:nth-child(1) svg{color:#f0202c}
+.tile:nth-child(2){background:#12a5e8;color:#fff}
+.tile:nth-child(3){background:#ffc935;color:#3b2a00}
+.tile.f{transform:scale(1.04);box-shadow:0 0 0 5px var(--bg),0 0 0 11px #fff}
+
+#city{position:absolute;left:40px;top:28px;font-size:38px;font-weight:700}
+#say{position:absolute;right:40px;top:32px;font-size:32px;color:var(--acc);font-weight:700}
+#deg{position:absolute;left:36px;top:78px;font-size:186px;line-height:.86;padding-top:12px;font-weight:300;letter-spacing:.02em}
+#deg i{font-style:normal;color:var(--acc)}
+#big{position:absolute;right:44px;top:86px;width:176px;height:176px;color:var(--acc);stroke-width:1}
+#days{position:absolute;inset:auto 40px 26px;display:grid}
+#days div{height:60px;display:grid;grid-template-columns:78px 46px 56px 1fr 56px;align-items:center;gap:14px;border-top:2px solid var(--dim);font-size:32px}
+#days svg{width:44px;height:44px;color:var(--acc)}
+#days b{font-weight:500;text-align:right}
+#days u{height:10px;border-radius:5px;background:var(--dim);position:relative}
+#days u::before{content:"";position:absolute;inset:0 var(--r) 0 var(--l);border-radius:5px;background:var(--acc)}
+.fail{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;text-align:center;padding:40px}
+
+#paper{position:absolute;inset:26px;border-radius:34px;background:#ffc935;color:#3b2a00}
+#text{position:absolute;inset:26px 34px;display:grid;align-content:center;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700;line-height:1.28;text-wrap:balance}
+
+#youtube{--bg:#0a0f1c;--dim:#232a3b}
+#top{position:absolute;inset:0 0 auto;height:74px;padding:0 38px 0 40px;display:flex;align-items:center;gap:14px;font-size:34px;font-weight:700}
+#top svg{width:42px;height:42px;color:#f0202c}
+#q{margin-left:auto;max-width:330px;font-size:30px;font-weight:500;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view{position:absolute;inset:74px 0 0;overflow:hidden}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;padding:0 38px 0 40px;transition:transform .26s cubic-bezier(.2,.9,.25,1)}
+.v{height:246px}
+.v figure{height:158px;padding:6px;border-radius:26px;transition:background .12s}
+.v.f figure{background:#fff}
+.v figure div{position:relative;height:100%;background:var(--dim);border-radius:20px;overflow:hidden}
+.v img{width:100%;height:100%;object-fit:cover;display:block}
+.v time{position:absolute;right:8px;bottom:8px;padding:2px 10px 0;border-radius:8px;background:var(--bg);font-size:26px}
+.v p{margin:8px 6px 0;font-size:27px;line-height:1.24;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:color-mix(in srgb,var(--ink) 66%,var(--bg))}
+.v.f p{color:var(--ink)}
+#play{position:absolute;inset:0;background:var(--bg)}
+#frame{position:absolute;left:0;top:60px;width:640px;height:360px;overflow:hidden;background:#000}
+#frame iframe,#frame>div{position:absolute;inset:0;width:640px;height:360px;border:0}
+#title{position:absolute;inset:0 24px auto;height:60px;line-height:60px;font-size:29px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bar{position:absolute;inset:auto 24px 0;height:60px;display:flex;align-items:center;gap:16px;font-size:28px}
+#bar svg{width:30px;height:30px;flex:none;stroke-width:2.6;color:var(--acc)}
+#track{flex:1;height:8px;border-radius:4px;background:var(--dim);overflow:hidden}
+#track i{display:block;height:100%;background:#f0202c;transform-origin:0 50%}
+.full #frame{top:0;height:480px}
+.full #frame iframe,.full #frame>div{inset:60px 0 auto;transform:scale(1.3334)}
+.full #title,.full #bar{display:none}
+#msg{position:absolute;left:50%;bottom:78px;translate:-50% 0;max-width:580px;padding:14px 30px;border-radius:26px;background:var(--ink);color:var(--bg);font-size:32px;font-weight:700;text-align:center;width:max-content;z-index:5}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section id="home" class="app on"><div id="clock"></div><p id="date"></p><div id="mini"></div><div id="tiles"></div></section>
+<section id="weather" class="app"></section>
+<section id="note" class="app"><div id="paper"><div id="text"></div></div></section>
+<section id="youtube" class="app">
+  <div id="browse"><div id="top"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M10 8.500v7l5.500-3.500z" fill="#fff" stroke="#fff"/></svg>YouTube<span id="q"></span></div><div id="view"><div id="grid"></div><div class="fail" id="wait" hidden></div></div></div>
+  <div id="play" hidden><p id="title"></p><div id="frame"></div><div id="bar"><svg viewBox="0 0 24 24"><path id="pp"/></svg><span id="now">0:00</span><div id="track"><i></i></div><span id="all"></span></div></div>
+</section>
+<div id="msg" hidden></div>
+<div id="off"></div>
+<script type="module">
+// 電視本體。遙控器的指令從伺服器進來；線上預覽（?demo）則由外層網頁用 postMessage 送來。
+const $ = i => document.getElementById(i), demo = new URLSearchParams(location.search).has("demo") || self.DEMO_TV;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const SUN = '<circle cx="12" cy="12" r="4.200"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>', MOON = '<path d="M10 4a8.200 8.200 0 1 0 10 10.500A7 7 0 0 1 10 4z"/>';
+const CLOUD = '<path d="M7.500 18.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.600 1.300 3.400 3.400 0 0 1-.5 6.700z"/>', up = '<path d="M7.500 14.500a4 4 0 0 1-.4-8 5.500 5.500 0 0 1 10.600 1.300 3.400 3.400 0 0 1-.5 6.700z"/>';
+const PART = '<circle cx="8.500" cy="8" r="3"/><path d="M8.500 2.500v1M3 8h1M4.600 4.100l.7.7M12.400 4.100l-.7.7"/><path d="M9 19a3.500 3.500 0 0 1-.3-7 5 5 0 0 1 9.600 1.200 3 3 0 0 1-.5 5.800z"/>';
+const RAIN = up + '<path d="M8.500 17.500l-1 3M12.500 17.500l-1 3M16.500 17.500l-1 3"/>', STORM = up + '<path d="M12.800 13l-2.800 4.200h3.600L11 21.500"/>', SNOW = up + '<path d="M8 18.500h.01M12 18h.01M16 18.500h.01M10 21h.01M14 21h.01" stroke-width="2.800"/>', FOG = up + '<path d="M5 17.800h14M7 21h10"/>';
+function sky(code, day = true) {     // WMO 天氣代碼 → 圖示、說法
+  if (code <= 1) return day ? [SUN, "晴天"] : [MOON, "晴朗"];
+  if (code === 2) return [PART, "多雲時晴"];
+  if (code === 3) return [CLOUD, "陰天"];
+  if (code <= 48) return [FOG, "有霧"];
+  if (code <= 57) return [RAIN, "毛毛雨"];
+  if (code >= 95) return [STORM, "雷雨"];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return [SNOW, "下雪"];
+  return [RAIN, code >= 80 ? "陣雨" : "下雨"];
+}
+const icon = (p, a = "") => `<svg viewBox="0 0 24 24" ${a}>${p}</svg>`;
+const APPS = [["youtube", "YouTube", '<circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M10 8.500v7l5.500-3.500z" fill="#fff" stroke="#fff"/>'], ["weather", "天氣", PART], ["note", "便條", '<path d="M5 4h14v10l-6 6H5z"/><path d="M13 20v-6h6M8.500 8.500h7M8.500 12h3"/>']];
+const S = { on: true, app: "home", tile: 0, city: "台北", note: "", volume: 60, wx: null, wxErr: "", yt: { view: "browse", query: "", items: [], focus: 0, busy: false, err: "", video: null, playing: false, t: 0, dur: 0, full: false } };
+const yt = S.yt;
+
+// ── 與外界溝通 ──
+const post = d => demo ? parent.postMessage({ tv: d }, "*") : fetch("/api/tv/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(() => {});
+let told = "";
+function tell() {
+  const d = { app: S.app, volume: S.volume, yt: { view: yt.view, query: yt.query, title: yt.video?.title || "", playing: yt.playing, t: Math.floor(yt.t), dur: Math.floor(yt.dur), full: yt.full } }, j = JSON.stringify(d);
+  if (j !== told) { told = j; post(d); }
+}
+const get = async p => {
+  if (demo) return demoData(p);
+  const r = await fetch(p), d = await r.json();
+  if (!r.ok) throw new Error(d.error || "讀取失敗");
+  return d;
+};
+
+// ── 畫面 ──
+let msgTimer;
+function say(t) { $("msg").textContent = t; $("msg").hidden = false; clearTimeout(msgTimer); msgTimer = setTimeout(() => ($("msg").hidden = true), 3200); }
+const time = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+$("tiles").innerHTML = APPS.map(([, n, p]) => `<div class="tile">${icon(p)}<span>${n}</span></div>`).join("");
+function open(app) {
+  S.app = app;
+  document.querySelectorAll(".app").forEach(e => e.classList.toggle("on", e.id === app));
+  if (app !== "youtube" && yt.view === "play") stop();
+  if (app === "youtube" && !yt.items.length && !yt.busy) search(yt.query || remember() || "熱門音樂");
+  if (app === "weather" || app === "home") loadWeather();
+  draw();
+}
+let minute = "";
+function clock() {
+  const d = new Date(), t = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (t === minute) return;
+  minute = t;
+  $("clock").textContent = t;
+  $("date").textContent = `${d.getMonth() + 1}月${d.getDate()}日 星期${"日一二三四五六"[d.getDay()]}`;
+}
+function draw() {
+  clock();
+  document.body.classList.toggle("off", !S.on);
+  [...$("tiles").children].forEach((e, i) => e.classList.toggle("f", i === S.tile));
+  const w = S.wx, now = w && sky(w.code, w.day);
+  $("mini").innerHTML = w ? icon(now[0]) + w.temp + "°" : "";
+  const box = $("weather");
+  if (!w) box.innerHTML = `<div class="fail">${esc(S.wxErr || "讀取天氣中")}</div>`;
+  else {
+    const days = w.days.slice(1, 4), lo = Math.min(...days.map(d => d.lo)), span = Math.max(1, Math.max(...days.map(d => d.hi)) - lo);
+    box.innerHTML = `<p id="city">${esc(S.city)}</p><p id="say">${now[1]}</p><p id="deg">${w.temp}<i>°</i></p>${icon(now[0], 'id="big"')}<div id="days">` +
+      days.map((d, i) => `<div>${["明天", "後天", "週" + "日一二三四五六"[new Date(d.date + "T00:00").getDay()]][i]}${icon(sky(d.code)[0])}<b>${d.lo}°</b><u style="--l:${((d.lo - lo) / span) * 100}%;--r:${(1 - (d.hi - lo) / span) * 100}%"></u><b>${d.hi}°</b></div>`).join("") + "</div>";
+  }
+  const note = $("text");
+  if (note.dataset.t !== S.note) {
+    note.dataset.t = S.note;
+    note.textContent = S.note || "用手機寫下便條";
+    let px = 104;                                          // 字數少就放大，多就縮小，永遠填滿畫面
+    do note.style.fontSize = px + "px"; while ((note.scrollHeight > note.clientHeight || note.scrollWidth > note.clientWidth) && (px -= 4) > 28);
+  }
+  $("browse").hidden = yt.view !== "browse";
+  $("play").hidden = yt.view !== "play";
+  $("q").textContent = yt.query;
+  $("wait").hidden = !(yt.busy || yt.err);
+  $("wait").textContent = yt.busy ? "搜尋中" : yt.err;
+  [...$("grid").children].forEach((e, i) => e.classList.toggle("f", i === yt.focus));
+  $("grid").style.transform = `translateY(${-Math.max(0, Math.floor(yt.focus / 2)) * 264}px)`;
+  $("play").classList.toggle("full", yt.full);
+  progress();
+  tell();
+}
+function progress() {
+  $("title").textContent = yt.video?.title || "";
+  $("pp").setAttribute("d", yt.playing ? "M8 5v14M16 5v14" : "M8 5v14l11-7z");
+  $("now").textContent = time(yt.t);
+  $("all").textContent = yt.dur ? time(yt.dur) : "";
+  $("track").firstChild.style.transform = `scaleX(${yt.dur ? Math.min(1, yt.t / yt.dur) : 0})`;
+}
+
+// ── 天氣 ──
+let wxAt = 0, wxCity = "";
+async function loadWeather(force) {
+  if (!force && wxCity === S.city && Date.now() - wxAt < 6e5) return;
+  const city = S.city;
+  wxCity = city;
+  wxAt = Date.now();
+  try { const d = await get("/api/tv/weather?city=" + encodeURIComponent(city)); if (city !== S.city) return; S.wx = d; S.wxErr = ""; }
+  catch (e) { if (city !== S.city) return; S.wx = null; S.wxErr = e.message; wxAt = Date.now() - 54e4; }        // 失敗時一分鐘後再試
+  draw();
+}
+
+// ── YouTube ──
+const remember = q => { try { if (q) localStorage.q = q; return localStorage.q; } catch { return ""; } };
+const LINK = /(?:youtu\.be\/|v=|shorts\/|live\/|embed\/)([\w-]{11})/;
+let asked = 0;
+async function search(q) {
+  const m = q.match(LINK);
+  if (m) return watch({ id: m[1], title: "" });
+  if (yt.view === "play") stop();
+  const n = ++asked;
+  Object.assign(yt, { query: q, items: [], focus: 0, busy: true, err: "" });
+  $("grid").innerHTML = "";
+  draw();
+  try { const items = await get("/api/tv/search?q=" + encodeURIComponent(q)); if (n !== asked) return; yt.items = items; if (!items.length) yt.err = "找不到影片"; remember(q); }
+  catch (e) { if (n !== asked) return; yt.err = e.message; }
+  yt.busy = false;
+  $("grid").innerHTML = yt.items.map(v => `<div class="v"><figure><div>${demo ? "" : `<img alt="" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg">`}<time>${v.len ? time(v.len) : "直播"}</time></div></figure><p>${esc(v.title)}</p></div>`).join("");
+  draw();
+}
+let player = null, api = null, poll = 0;
+const loadApi = () => (api ??= new Promise(ok => { window.onYouTubeIframeAPIReady = ok; const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => { api = null; say("連不到 YouTube，請檢查網路"); }; document.head.append(s); }));
+async function watch(v) {
+  Object.assign(yt, { view: "play", video: v, playing: true, t: 0, dur: v.len || 0 });
+  draw();
+  clearInterval(poll);
+  poll = setInterval(track, 500);
+  if (demo) { $("frame").innerHTML = '<div class="fail">線上預覽不播放影片</div>'; return; }
+  await loadApi();
+  if (yt.video !== v) return;
+  if (player?.loadVideoById) return player.loadVideoById(v.id);
+  const d = document.createElement("div");
+  $("frame").replaceChildren(d);
+  player = new YT.Player(d, {
+    width: 640, height: 360, videoId: v.id,
+    playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, disablekb: 1, iv_load_policy: 3, origin: location.origin },
+    events: {
+      onReady: e => { e.target.setVolume(S.volume); e.target.unMute(); e.target.playVideo(); },
+      onStateChange: e => { yt.playing = e.data === 1 || e.data === 3; if (e.data === 0) next(); draw(); },
+      onError: e => say(e.data === 101 || e.data === 150 ? "這支影片現在不能播放，請換一支" : "影片無法播放"),
+    },
+  });
+}
+function track() {
+  if (demo) { if (yt.playing) yt.t += 0.5; }
+  else if (player?.getCurrentTime) {
+    yt.t = player.getCurrentTime() || 0;
+    yt.dur = player.getDuration() || yt.dur;
+    const title = player.getVideoData?.().title;
+    if (title && yt.video && !yt.video.title) yt.video.title = title;
+  }
+  progress();
+  tell();
+}
+function stop() {
+  clearInterval(poll);
+  Object.assign(yt, { view: "browse", video: null, playing: false, full: false });
+  try { player?.destroy?.(); } catch {}
+  player = null;
+  $("frame").replaceChildren();
+}
+function next() {
+  const i = yt.items.indexOf(yt.video);
+  if (i >= 0 && yt.items[i + 1]) { yt.focus = i + 1; watch(yt.items[i + 1]); } else { stop(); draw(); }
+}
+function toggle() {
+  if (yt.view !== "play") return;
+  yt.playing = !yt.playing;
+  if (player?.playVideo) yt.playing ? player.playVideo() : player.pauseVideo();
+}
+function seek(d) {
+  yt.t = Math.max(0, Math.min(yt.dur || 1e9, yt.t + d));
+  player?.seekTo?.(yt.t, true);
+}
+
+// ── 遙控器 ──
+function key(k) {
+  if (k === "home") return open("home");
+  if (k === "vol+" || k === "vol-") { S.volume = Math.max(0, Math.min(100, S.volume + (k === "vol+" ? 10 : -10))); player?.setVolume?.(S.volume); say("音量 " + S.volume); return draw(); }
+  if (S.app === "home") {
+    if (k === "left") S.tile = (S.tile + 2) % 3;
+    if (k === "right") S.tile = (S.tile + 1) % 3;
+    if (k === "ok") return open(APPS[S.tile][0]);
+  } else if (S.app === "youtube" && yt.view === "play") {
+    if (k === "back") stop();
+    if (k === "ok" || k === "play") toggle();
+    if (k === "left") seek(-10);
+    if (k === "right") seek(10);
+    if (k === "fill") yt.full = !yt.full;
+  } else if (S.app === "youtube") {
+    const d = { left: -1, right: 1, up: -2, down: 2 }[k];
+    if (k === "back") return open("home");
+    if (d && yt.items[yt.focus + d]) yt.focus += d;
+    if ((k === "ok" || k === "play") && yt.items[yt.focus]) watch(yt.items[yt.focus]);
+  } else if (k === "back") return open("home");
+  draw();
+}
+function run({ type, value }) {
+  if (type === "hello") { Object.assign(S, { on: value.on, note: value.note, city: value.city }); loadWeather(); }
+  if (type === "power") { S.on = value; if (!value && yt.view === "play" && yt.playing) toggle(); }
+  if (type === "note") { S.note = value; if (S.app !== "note") open("note"); }
+  if (type === "city") { S.city = value; S.wx = null; S.wxErr = ""; loadWeather(true); if (S.app !== "weather") open("weather"); }
+  if (type === "app") return open(value);
+  if (type === "search") { if (S.app !== "youtube") { yt.busy = true; open("youtube"); } return search(value); }
+  if (type === "key") return key(value);
+  draw();
+}
+
+function demoData(p) {
+  if (p.includes("weather")) return { temp: 26, feel: 28, humid: 62, code: 2, day: true, days: [0, 1, 2, 3].map(i => ({ date: new Date(Date.now() + i * 864e5 + 288e5).toISOString().slice(0, 10), code: [2, 0, 61, 3][i], hi: [27, 29, 24, 25][i], lo: 20, rain: 20 })) };
+  return ["示範影片一", "示範影片二", "示範影片三", "示範影片四"].map((title, i) => ({ id: "demo", title, by: "", len: 95 + i * 80 }));
+}
+if (demo) { addEventListener("message", e => e.source === parent && e.data?.type && run(e.data)); post({ ready: true }); }
+else new EventSource("/api/tv/commands").onmessage = e => run(JSON.parse(e.data));
+setInterval(clock, 1000);
+setInterval(() => S.on && (S.app === "home" || S.app === "weather") && loadWeather(), 60000);
+draw();
+self.TV = { S, run };       // 供測試使用
+</script>
+</body>
+</html>
